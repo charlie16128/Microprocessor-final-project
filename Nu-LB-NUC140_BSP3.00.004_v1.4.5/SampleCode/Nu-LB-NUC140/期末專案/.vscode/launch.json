@@ -1,0 +1,24 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "C/C++ Runner: Debug Session",
+      "type": "cppdbg",
+      "request": "launch",
+      "args": [],
+      "stopAtEntry": false,
+      "externalConsole": true,
+      "cwd": "e:/逢甲大學/大三上/微處理機實習/微處理機期末專題專案/Nu-LB-NUC140_BSP3.00.004_v1.4.5/SampleCode/Nu-LB-NUC140/期末專案",
+      "program": "e:/逢甲大學/大三上/微處理機實習/微處理機期末專題專案/Nu-LB-NUC140_BSP3.00.004_v1.4.5/SampleCode/Nu-LB-NUC140/期末專案/build/Debug/outDebug",
+      "MIMode": "gdb",
+      "miDebuggerPath": "gdb",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ]
+    }
+  ]
+}
