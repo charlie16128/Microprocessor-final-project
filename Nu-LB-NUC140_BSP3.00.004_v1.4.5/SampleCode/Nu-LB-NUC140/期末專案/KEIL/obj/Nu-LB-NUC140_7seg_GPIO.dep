@@ -328,7 +328,8 @@ I (..\..\..\..\Library\StdDriver\inc\SC.h)(0x5A1E2A44)
 I (..\..\..\..\Library\StdDriver\inc\PS2.h)(0x5A1E2A44)
 I (..\..\..\..\Library\StdDriver\inc\CLK.h)(0x5A1E2A44)
 I (..\..\..\..\Library\StdDriver\inc\ACMP.h)(0x5A1E2A44)
-F (..\main.c)(0x6B15621C)(-c --cpu Cortex-M0 -D__EVAL -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ..\..\..\..\Library\CMSIS\Include -I ..\..\..\..\Library\StdDriver\inc -I ..\..\..\..\Library\Device\Nuvoton\NUC100Series\Include -I ..\..\..\..\Library\Nu-LB-NUC140\Include -I ..\-IC:\Users\ctugm\AppData\Local\Keil_v5\ARM\RV31\INC-IC:\Users\ctugm\AppData\Local\Keil_v5\ARM\CMSIS\Include-D__UVISION_VERSION="543"-o .\obj\main.o --omf_browse .\obj\main.crf --depend .\obj\main.d)
+F (..\main.c)(0x6B156758)(-c --cpu Cortex-M0 -D__EVAL -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ..\..\..\..\Library\CMSIS\Include -I ..\..\..\..\Library\StdDriver\inc -I ..\..\..\..\Library\Device\Nuvoton\NUC100Series\Include -I ..\..\..\..\Library\Nu-LB-NUC140\Include -I ..\-IC:\Users\ctugm\AppData\Local\Keil_v5\ARM\RV31\INC-IC:\Users\ctugm\AppData\Local\Keil_v5\ARM\CMSIS\Include-D__UVISION_VERSION="543"-o .\obj\main.o --omf_browse .\obj\main.crf --depend .\obj\main.d)
+I (C:\Users\ctugm\AppData\Local\Keil_v5\ARM\ARM_Compiler_5.06u7\include\string.h)(0x5E8E3CC2)
 I (..\..\..\..\Library\Device\Nuvoton\NUC100Series\Include\NUC100Series.h)(0x5A784CF0)
 I (..\..\..\..\Library\CMSIS\Include\core_cm0.h)(0x5A1E2A44)
 I (C:\Users\ctugm\AppData\Local\Keil_v5\ARM\ARM_Compiler_5.06u7\include\stdint.h)(0x5E8E3CC2)
@@ -358,6 +359,7 @@ I (..\..\..\..\Library\StdDriver\inc\ACMP.h)(0x5A1E2A44)
 I (..\..\..\..\Library\Nu-LB-NUC140\Include\SYS_init.h)(0x5AD5A3D0)
 I (..\..\..\..\Library\Nu-LB-NUC140\Include\LCD.h)(0x53D533EE)
 I (..\..\..\..\Library\Nu-LB-NUC140\Include\Scankey.h)(0x530AAF52)
+I (..\..\..\..\Library\Nu-LB-NUC140\Include\Font5x7.h)(0x51AB52BC)
 F (..\..\..\..\Library\Nu-LB-NUC140\Source\SYS_init.c)(0x5CC71C2E)(-c --cpu Cortex-M0 -D__EVAL -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ..\..\..\..\Library\CMSIS\Include -I ..\..\..\..\Library\StdDriver\inc -I ..\..\..\..\Library\Device\Nuvoton\NUC100Series\Include -I ..\..\..\..\Library\Nu-LB-NUC140\Include -I ..\-IC:\Users\ctugm\AppData\Local\Keil_v5\ARM\RV31\INC-IC:\Users\ctugm\AppData\Local\Keil_v5\ARM\CMSIS\Include-D__UVISION_VERSION="543"-o .\obj\sys_init.o --omf_browse .\obj\sys_init.crf --depend .\obj\sys_init.d)
 I (C:\Users\ctugm\AppData\Local\Keil_v5\ARM\ARM_Compiler_5.06u7\include\stdio.h)(0x5E8E3CC2)
 I (..\..\..\..\Library\Device\Nuvoton\NUC100Series\Include\NUC100Series.h)(0x5A784CF0)

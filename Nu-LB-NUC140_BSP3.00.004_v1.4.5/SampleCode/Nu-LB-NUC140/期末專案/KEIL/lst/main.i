@@ -1,4 +1,427 @@
 #line 1 "..\\main.c"
+#line 1 "C:\\Users\\ctugm\\AppData\\Local\\Keil_v5\\ARM\\ARM_Compiler_5.06u7\\Bin\\..\\include\\string.h"
+ 
+ 
+ 
+ 
+
+
+
+
+ 
+
+
+
+
+
+
+
+
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+#line 38 "C:\\Users\\ctugm\\AppData\\Local\\Keil_v5\\ARM\\ARM_Compiler_5.06u7\\Bin\\..\\include\\string.h"
+
+
+  
+
+
+
+    typedef unsigned int size_t;    
+#line 54 "C:\\Users\\ctugm\\AppData\\Local\\Keil_v5\\ARM\\ARM_Compiler_5.06u7\\Bin\\..\\include\\string.h"
+
+
+
+
+extern __declspec(__nothrow) void *memcpy(void * __restrict  ,
+                    const void * __restrict  , size_t  ) __attribute__((__nonnull__(1,2)));
+   
+
+
+
+
+ 
+extern __declspec(__nothrow) void *memmove(void *  ,
+                    const void *  , size_t  ) __attribute__((__nonnull__(1,2)));
+   
+
+
+
+
+
+
+
+ 
+extern __declspec(__nothrow) char *strcpy(char * __restrict  , const char * __restrict  ) __attribute__((__nonnull__(1,2)));
+   
+
+
+
+
+ 
+extern __declspec(__nothrow) char *strncpy(char * __restrict  , const char * __restrict  , size_t  ) __attribute__((__nonnull__(1,2)));
+   
+
+
+
+
+
+ 
+
+extern __declspec(__nothrow) char *strcat(char * __restrict  , const char * __restrict  ) __attribute__((__nonnull__(1,2)));
+   
+
+
+
+
+ 
+extern __declspec(__nothrow) char *strncat(char * __restrict  , const char * __restrict  , size_t  ) __attribute__((__nonnull__(1,2)));
+   
+
+
+
+
+
+
+ 
+
+
+
+
+
+
+ 
+
+extern __declspec(__nothrow) int memcmp(const void *  , const void *  , size_t  ) __attribute__((__nonnull__(1,2)));
+   
+
+
+
+
+
+ 
+extern __declspec(__nothrow) int strcmp(const char *  , const char *  ) __attribute__((__nonnull__(1,2)));
+   
+
+
+
+
+ 
+extern __declspec(__nothrow) int strncmp(const char *  , const char *  , size_t  ) __attribute__((__nonnull__(1,2)));
+   
+
+
+
+
+
+
+ 
+extern __declspec(__nothrow) int strcasecmp(const char *  , const char *  ) __attribute__((__nonnull__(1,2)));
+   
+
+
+
+
+
+ 
+extern __declspec(__nothrow) int strncasecmp(const char *  , const char *  , size_t  ) __attribute__((__nonnull__(1,2)));
+   
+
+
+
+
+
+
+ 
+extern __declspec(__nothrow) int strcoll(const char *  , const char *  ) __attribute__((__nonnull__(1,2)));
+   
+
+
+
+
+
+
+
+ 
+
+extern __declspec(__nothrow) size_t strxfrm(char * __restrict  , const char * __restrict  , size_t  ) __attribute__((__nonnull__(2)));
+   
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+
+#line 193 "C:\\Users\\ctugm\\AppData\\Local\\Keil_v5\\ARM\\ARM_Compiler_5.06u7\\Bin\\..\\include\\string.h"
+extern __declspec(__nothrow) void *memchr(const void *  , int  , size_t  ) __attribute__((__nonnull__(1)));
+
+   
+
+
+
+
+
+ 
+
+#line 209 "C:\\Users\\ctugm\\AppData\\Local\\Keil_v5\\ARM\\ARM_Compiler_5.06u7\\Bin\\..\\include\\string.h"
+extern __declspec(__nothrow) char *strchr(const char *  , int  ) __attribute__((__nonnull__(1)));
+
+   
+
+
+
+
+ 
+
+extern __declspec(__nothrow) size_t strcspn(const char *  , const char *  ) __attribute__((__nonnull__(1,2)));
+   
+
+
+
+
+ 
+
+#line 232 "C:\\Users\\ctugm\\AppData\\Local\\Keil_v5\\ARM\\ARM_Compiler_5.06u7\\Bin\\..\\include\\string.h"
+extern __declspec(__nothrow) char *strpbrk(const char *  , const char *  ) __attribute__((__nonnull__(1,2)));
+
+   
+
+
+
+
+ 
+
+#line 247 "C:\\Users\\ctugm\\AppData\\Local\\Keil_v5\\ARM\\ARM_Compiler_5.06u7\\Bin\\..\\include\\string.h"
+extern __declspec(__nothrow) char *strrchr(const char *  , int  ) __attribute__((__nonnull__(1)));
+
+   
+
+
+
+
+
+ 
+
+extern __declspec(__nothrow) size_t strspn(const char *  , const char *  ) __attribute__((__nonnull__(1,2)));
+   
+
+
+
+ 
+
+#line 270 "C:\\Users\\ctugm\\AppData\\Local\\Keil_v5\\ARM\\ARM_Compiler_5.06u7\\Bin\\..\\include\\string.h"
+extern __declspec(__nothrow) char *strstr(const char *  , const char *  ) __attribute__((__nonnull__(1,2)));
+
+   
+
+
+
+
+
+ 
+
+extern __declspec(__nothrow) char *strtok(char * __restrict  , const char * __restrict  ) __attribute__((__nonnull__(2)));
+extern __declspec(__nothrow) char *_strtok_r(char *  , const char *  , char **  ) __attribute__((__nonnull__(2,3)));
+
+extern __declspec(__nothrow) char *strtok_r(char *  , const char *  , char **  ) __attribute__((__nonnull__(2,3)));
+
+   
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+extern __declspec(__nothrow) void *memset(void *  , int  , size_t  ) __attribute__((__nonnull__(1)));
+   
+
+
+
+ 
+extern __declspec(__nothrow) char *strerror(int  );
+   
+
+
+
+
+
+ 
+extern __declspec(__nothrow) size_t strlen(const char *  ) __attribute__((__nonnull__(1)));
+   
+
+
+
+ 
+
+extern __declspec(__nothrow) size_t strlcpy(char *  , const char *  , size_t  ) __attribute__((__nonnull__(1,2)));
+   
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+extern __declspec(__nothrow) size_t strlcat(char *  , const char *  , size_t  ) __attribute__((__nonnull__(1,2)));
+   
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+extern __declspec(__nothrow) void _membitcpybl(void *  , const void *  , int  , int  , size_t  ) __attribute__((__nonnull__(1,2)));
+extern __declspec(__nothrow) void _membitcpybb(void *  , const void *  , int  , int  , size_t  ) __attribute__((__nonnull__(1,2)));
+extern __declspec(__nothrow) void _membitcpyhl(void *  , const void *  , int  , int  , size_t  ) __attribute__((__nonnull__(1,2)));
+extern __declspec(__nothrow) void _membitcpyhb(void *  , const void *  , int  , int  , size_t  ) __attribute__((__nonnull__(1,2)));
+extern __declspec(__nothrow) void _membitcpywl(void *  , const void *  , int  , int  , size_t  ) __attribute__((__nonnull__(1,2)));
+extern __declspec(__nothrow) void _membitcpywb(void *  , const void *  , int  , int  , size_t  ) __attribute__((__nonnull__(1,2)));
+extern __declspec(__nothrow) void _membitmovebl(void *  , const void *  , int  , int  , size_t  ) __attribute__((__nonnull__(1,2)));
+extern __declspec(__nothrow) void _membitmovebb(void *  , const void *  , int  , int  , size_t  ) __attribute__((__nonnull__(1,2)));
+extern __declspec(__nothrow) void _membitmovehl(void *  , const void *  , int  , int  , size_t  ) __attribute__((__nonnull__(1,2)));
+extern __declspec(__nothrow) void _membitmovehb(void *  , const void *  , int  , int  , size_t  ) __attribute__((__nonnull__(1,2)));
+extern __declspec(__nothrow) void _membitmovewl(void *  , const void *  , int  , int  , size_t  ) __attribute__((__nonnull__(1,2)));
+extern __declspec(__nothrow) void _membitmovewb(void *  , const void *  , int  , int  , size_t  ) __attribute__((__nonnull__(1,2)));
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+
+
+
+
+
+
+#line 502 "C:\\Users\\ctugm\\AppData\\Local\\Keil_v5\\ARM\\ARM_Compiler_5.06u7\\Bin\\..\\include\\string.h"
+
+
+
+ 
+
+#line 2 "..\\main.c"
 #line 1 "..\\..\\..\\..\\Library\\Device\\Nuvoton\\NUC100Series\\Include\\NUC100Series.h"
  
 
@@ -19421,7 +19844,7 @@ void ACMP_Close(ACMP_T *, uint32_t u32ChNum);
 
 
 
-#line 2 "..\\main.c"
+#line 3 "..\\main.c"
 #line 1 "..\\..\\..\\..\\Library\\Nu-LB-NUC140\\Include\\SYS_init.h"
 
 
@@ -19791,7 +20214,7 @@ void ACMP_Close(ACMP_T *, uint32_t u32ChNum);
 
 extern void SYS_Init(void);
 
-#line 3 "..\\main.c"
+#line 4 "..\\main.c"
 #line 1 "..\\..\\..\\..\\Library\\Nu-LB-NUC140\\Include\\LCD.h"
  
 
@@ -19835,7 +20258,7 @@ extern void draw_Pixel(int16_t x, int16_t y, uint16_t fgColor, uint16_t bgColor)
 extern void draw_LCD(unsigned char *buffer);
 
 
-#line 4 "..\\main.c"
+#line 5 "..\\main.c"
 #line 1 "..\\..\\..\\..\\Library\\Nu-LB-NUC140\\Include\\Scankey.h"
 
 
@@ -19846,29 +20269,138 @@ uint8_t ScanKey(void);
 
 
 
-#line 5 "..\\main.c"
+#line 6 "..\\main.c"
+#line 1 "..\\..\\..\\..\\Library\\Nu-LB-NUC140\\Include\\Font5x7.h"
+
+
+static unsigned char Font5x7[96*5] = {
+	0x00, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x5F, 0x00, 0x00,
+	0x00, 0x07, 0x00, 0x07, 0x00,
+	0x14, 0x7F, 0x14, 0x7F, 0x14,
+	0x24, 0x2A, 0x7F, 0x2A, 0x12,
+	0x23, 0x13, 0x08, 0x64, 0x62,
+	0x36, 0x49, 0x55, 0x22, 0x50,
+	0x00, 0x05, 0x03, 0x00, 0x00,
+	0x00, 0x1C, 0x22, 0x41, 0x00,
+	0x00, 0x41, 0x22, 0x1C, 0x00,
+	0x08, 0x2A, 0x1C, 0x2A, 0x08,
+	0x08, 0x08, 0x3E, 0x08, 0x08,
+	0x00, 0x50, 0x30, 0x00, 0x00,
+	0x08, 0x08, 0x08, 0x08, 0x08,
+	0x00, 0x60, 0x60, 0x00, 0x00,
+	0x20, 0x10, 0x08, 0x04, 0x02,
+	0x3E, 0x51, 0x49, 0x45, 0x3E,
+	0x00, 0x42, 0x7F, 0x40, 0x00,
+	0x42, 0x61, 0x51, 0x49, 0x46,
+	0x21, 0x41, 0x45, 0x4B, 0x31,
+	0x18, 0x14, 0x12, 0x7F, 0x10,
+	0x27, 0x45, 0x45, 0x45, 0x39,
+	0x3C, 0x4A, 0x49, 0x49, 0x30,
+	0x01, 0x71, 0x09, 0x05, 0x03,
+	0x36, 0x49, 0x49, 0x49, 0x36,
+	0x06, 0x49, 0x49, 0x29, 0x1E,
+	0x00, 0x36, 0x36, 0x00, 0x00,
+	0x00, 0x56, 0x36, 0x00, 0x00,
+	0x00, 0x08, 0x14, 0x22, 0x41,
+	0x14, 0x14, 0x14, 0x14, 0x14,
+	0x41, 0x22, 0x14, 0x08, 0x00,
+	0x02, 0x01, 0x51, 0x09, 0x06,
+	0x32, 0x49, 0x79, 0x41, 0x3E,
+	0x7E, 0x11, 0x11, 0x11, 0x7E,
+	0x7F, 0x49, 0x49, 0x49, 0x36,
+	0x3E, 0x41, 0x41, 0x41, 0x22,
+	0x7F, 0x41, 0x41, 0x22, 0x1C,
+	0x7F, 0x49, 0x49, 0x49, 0x41,
+	0x7F, 0x09, 0x09, 0x01, 0x01,
+	0x3E, 0x41, 0x41, 0x51, 0x32,
+	0x7F, 0x08, 0x08, 0x08, 0x7F,
+	0x00, 0x41, 0x7F, 0x41, 0x00,
+	0x20, 0x40, 0x41, 0x3F, 0x01,
+	0x7F, 0x08, 0x14, 0x22, 0x41,
+	0x7F, 0x40, 0x40, 0x40, 0x40,
+	0x7F, 0x02, 0x04, 0x02, 0x7F,
+	0x7F, 0x04, 0x08, 0x10, 0x7F,
+	0x3E, 0x41, 0x41, 0x41, 0x3E,
+	0x7F, 0x09, 0x09, 0x09, 0x06,
+	0x3E, 0x41, 0x51, 0x21, 0x5E,
+	0x7F, 0x09, 0x19, 0x29, 0x46,
+	0x46, 0x49, 0x49, 0x49, 0x31,
+	0x01, 0x01, 0x7F, 0x01, 0x01,
+	0x3F, 0x40, 0x40, 0x40, 0x3F,
+	0x1F, 0x20, 0x40, 0x20, 0x1F,
+	0x7F, 0x20, 0x18, 0x20, 0x7F,
+	0x63, 0x14, 0x08, 0x14, 0x63,
+	0x03, 0x04, 0x78, 0x04, 0x03,
+	0x61, 0x51, 0x49, 0x45, 0x43,
+	0x00, 0x00, 0x7F, 0x41, 0x41,
+	0x02, 0x04, 0x08, 0x10, 0x20,
+	0x41, 0x41, 0x7F, 0x00, 0x00,
+	0x04, 0x02, 0x01, 0x02, 0x04,
+	0x40, 0x40, 0x40, 0x40, 0x40,
+	0x00, 0x01, 0x02, 0x04, 0x00,
+	0x20, 0x54, 0x54, 0x54, 0x78,
+	0x7F, 0x48, 0x44, 0x44, 0x38,
+	0x38, 0x44, 0x44, 0x44, 0x20,
+	0x38, 0x44, 0x44, 0x48, 0x7F,
+	0x38, 0x54, 0x54, 0x54, 0x18,
+	0x08, 0x7E, 0x09, 0x01, 0x02,
+	0x08, 0x14, 0x54, 0x54, 0x3C,
+	0x7F, 0x08, 0x04, 0x04, 0x78,
+	0x00, 0x44, 0x7D, 0x40, 0x00,
+	0x20, 0x40, 0x44, 0x3D, 0x00,
+	0x00, 0x7F, 0x10, 0x28, 0x44,
+	0x00, 0x41, 0x7F, 0x40, 0x00,
+	0x7C, 0x04, 0x18, 0x04, 0x78,
+	0x7C, 0x08, 0x04, 0x04, 0x78,
+	0x38, 0x44, 0x44, 0x44, 0x38,
+	0x7C, 0x14, 0x14, 0x14, 0x08,
+	0x08, 0x14, 0x14, 0x18, 0x7C,
+	0x7C, 0x08, 0x04, 0x04, 0x08,
+	0x48, 0x54, 0x54, 0x54, 0x20,
+	0x04, 0x3F, 0x44, 0x40, 0x20,
+	0x3C, 0x40, 0x40, 0x20, 0x7C,
+	0x1C, 0x20, 0x40, 0x20, 0x1C,
+	0x3C, 0x40, 0x30, 0x40, 0x3C,
+	0x44, 0x28, 0x10, 0x28, 0x44,
+	0x0C, 0x50, 0x50, 0x50, 0x3C,
+	0x44, 0x64, 0x54, 0x4C, 0x44,
+	0x00, 0x08, 0x36, 0x41, 0x00,
+	0x00, 0x00, 0x7F, 0x00, 0x00,
+	0x00, 0x41, 0x36, 0x08, 0x00,
+	0x08, 0x08, 0x2A, 0x1C, 0x08,
+	0x08, 0x1C, 0x2A, 0x08, 0x08 
+};
+#line 7 "..\\main.c"
 
 
 
 
 
 enum {
-    KEY_UP = 2,
-    KEY_DOWN = 8
+    KEY_UP = 2, KEY_LEFT = 4, KEY_SELECT = 5,
+    KEY_RIGHT = 6, KEY_DOWN = 8, KEY_PAGE = 9
 };
 
- 
-static char gameNames[][15] = {
-    "Racing        ",
-    "Space Shooter ",
-    "Maze Escape   ",
-    "Rhythm        ",
-    "Pinball       ",
-    "Brick Breaker "
+typedef struct {
+    const char *line1;
+    const char *line2;
+    uint8_t icon[8];
+} GameCard;
+
+static const GameCard games[] = {
+    {"SPACE", "SHOOTER", {0x20,0x38,0x1C,0x0F,0x0F,0x1C,0x38,0x20}},
+    {"RACING", "", {0x55,0x1C,0x1C,0x55,0x70,0x70,0x55,0x00}},
+    {"BRICK", "BREAKER", {0x03,0x03,0x0B,0x0B,0x81,0x81,0x83,0x03}},
+    {"MAZE", "", {0x7F,0x01,0x7D,0x45,0x5D,0x11,0x7F,0x00}},
+    {"RHYTHM", "", {0x60,0x60,0x3F,0x03,0x03,0x63,0x63,0x3F}},
+    {"PINBALL", "", {0x7E,0x81,0x91,0xA9,0x91,0x81,0x7E,0x00}}
 };
 
 
 
+
+static uint8_t frame[128 * (64 / 8)];
 static volatile uint32_t systemMs;
 
 void SysTick_Handler(void)
@@ -19876,27 +20408,131 @@ void SysTick_Handler(void)
     ++systemMs;
 }
 
-static void DrawGameList(uint8_t selected)
+ 
+static void Plot(uint8_t x, uint8_t y, uint8_t on)
 {
-    uint8_t first = (selected / 3U) * 3U;
+    uint8_t *column = &frame[x + (y / 8U) * 128];
+    uint8_t mask = (uint8_t)(1U << (y % 8U));
+
+    if (on) {
+        *column |= mask;
+    } else {
+        *column &= (uint8_t)~mask;
+    }
+}
+
+static void DrawText(uint8_t x, uint8_t y, const char *text, uint8_t on)
+{
+    for (; *text != '\0'; ++text, x += 6U) {
+        uint8_t col;
+        const unsigned char *glyph = &Font5x7[(*text - ' ') * 5];
+
+        for (col = 0; col < 5U; ++col) {
+            uint8_t row;
+            for (row = 0; row < 7U; ++row) {
+                if (glyph[col] & (1U << row)) {
+                    Plot(x + col, y + row, on);
+                }
+            }
+        }
+    }
+}
+
+static void DrawCard(uint8_t slot, const GameCard *game, uint8_t selected)
+{
+    uint8_t x = 3U + (slot % 2U) * 63U;
+    uint8_t y = 15U + (slot / 2U) * 21U;
     uint8_t row;
-    char pageLabel[] = "1/2";
+    uint8_t col;
 
-    for (row = 0; row < 3U; ++row) {
-        uint8_t game = first + row;
-        int16_t y = 24 + row * 8;
-
-        printC_5x7(8, y, game == selected ? '>' : ' ');
-        printS_5x7(20, y, gameNames[game]);
+    for (row = 0; row < 19U; ++row) {
+        for (col = 0; col < 59U; ++col) {
+            if (selected || row == 0U || row == 18U ||
+                col == 0U || col == 58U) {
+                Plot(x + col, y + row, 1U);
+            }
+        }
     }
 
-    pageLabel[0] = (char)('1' + first / 3U);
-    printS_5x7(104, 56, pageLabel);
+    for (col = 0; col < 8U; ++col) {
+        for (row = 0; row < 8U; ++row) {
+            if (game->icon[col] & (1U << row)) {
+                Plot(x + 4U + col, y + 5U + row, !selected);
+            }
+        }
+    }
+
+    DrawText(x + 15U, y + (game->line2[0] ? 2U : 6U), game->line1, !selected);
+    DrawText(x + 15U, y + 10U, game->line2, !selected);
+}
+
+static void DrawMenu(uint8_t page, uint8_t selected, uint8_t showStatus)
+{
+    uint8_t slot;
+    uint8_t x;
+    char pageLabel[] = "1/2";
+
+    memset(frame, 0, sizeof(frame));
+    DrawText(31U, 4U, "MINI ARCADE", 1U);
+    pageLabel[0] += page;
+    DrawText(106U, 4U, pageLabel, 1U);
+    for (x = 3U; x < 125U; ++x) {
+        Plot(x, 12U, 1U);
+    }
+
+    for (slot = 0; slot < 4U; ++slot) {
+        uint8_t game = page * 4U + slot;
+        if (game < (sizeof(games) / sizeof(games[0]))) {
+            DrawCard(slot, &games[game], slot == selected);
+        }
+    }
+
+    if (showStatus) {
+        DrawText(31U, 57U, "COMING SOON", 1U);
+    } else {
+        DrawText(4U, 57U, "2468 MOVE 5 OK 9 PG", 1U);
+    }
+    draw_LCD(frame);
+}
+
+static void HandleMenuKey(uint8_t key, uint8_t *page, uint8_t *selected)
+{
+    uint8_t next = *selected;
+
+    switch (key) {
+    case KEY_UP:
+        if (next >= 2U) next -= 2U;
+        break;
+    case KEY_LEFT:
+        if (next % 2U) --next;
+        break;
+    case KEY_RIGHT:
+        if (!(next % 2U)) ++next;
+        break;
+    case KEY_DOWN:
+        if (next < 2U) next += 2U;
+        break;
+    case KEY_SELECT:
+        DrawMenu(*page, *selected, 1U);
+        return;
+    case KEY_PAGE:
+        *page = (*page + 1U) % (((sizeof(games) / sizeof(games[0])) + 4U - 1U) / 4U);
+        next = 0U;
+        break;
+    default:
+        return;
+    }
+
+    if (*page * 4U + next < (sizeof(games) / sizeof(games[0]))) {
+        *selected = next;
+    }
+    DrawMenu(*page, *selected, 0U);
 }
 
 int32_t main(void)
 {
     uint32_t lastSample = 0;
+    uint8_t page = 0;
     uint8_t selected = 0;
     uint8_t candidate = 0;
     uint8_t stableKey = 0;
@@ -19904,12 +20540,8 @@ int32_t main(void)
 
     SYS_Init();
     init_LCD();
-    clear_LCD();
     OpenKeyPad();
-
-    printS(20, 0, "MINI ARCADE");
-    printS_5x7(4, 56, "2 UP  8 DOWN");
-    DrawGameList(selected);
+    DrawMenu(page, selected, 0U);
 
     SystemCoreClockUpdate();
     SysTick_Config(SystemCoreClock / 1000U);
@@ -19923,7 +20555,6 @@ int32_t main(void)
         }
         lastSample = now;
         key = ScanKey();
-
         if (key != candidate) {
             candidate = key;
             sameReads = 0;
@@ -19931,18 +20562,9 @@ int32_t main(void)
         if (sameReads < 3U) {
             ++sameReads;
         }
-        if (sameReads < 3U || candidate == stableKey) {
-            continue;
+        if (sameReads == 3U && candidate != stableKey) {
+            stableKey = candidate;
+            HandleMenuKey(stableKey, &page, &selected);
         }
-
-        stableKey = candidate;
-        if (stableKey == KEY_UP) {
-            selected = selected == 0 ? (sizeof(gameNames) / sizeof(gameNames[0])) - 1U : selected - 1U;
-        } else if (stableKey == KEY_DOWN) {
-            selected = (selected + 1U) % (sizeof(gameNames) / sizeof(gameNames[0]));
-        } else {
-            continue;
-        }
-        DrawGameList(selected);
     }
 }

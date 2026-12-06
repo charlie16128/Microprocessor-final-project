@@ -1,4 +1,5 @@
 .\obj\main.o: ..\main.c
+.\obj\main.o: C:\Users\ctugm\AppData\Local\Keil_v5\ARM\ARM_Compiler_5.06u7\Bin\..\include\string.h
 .\obj\main.o: ..\..\..\..\Library\Device\Nuvoton\NUC100Series\Include\NUC100Series.h
 .\obj\main.o: ..\..\..\..\Library\CMSIS\Include\core_cm0.h
 .\obj\main.o: C:\Users\ctugm\AppData\Local\Keil_v5\ARM\ARM_Compiler_5.06u7\Bin\..\include\stdint.h
@@ -28,3 +29,4 @@
 .\obj\main.o: ..\..\..\..\Library\Nu-LB-NUC140\Include\SYS_init.h
 .\obj\main.o: ..\..\..\..\Library\Nu-LB-NUC140\Include\LCD.h
 .\obj\main.o: ..\..\..\..\Library\Nu-LB-NUC140\Include\Scankey.h
+.\obj\main.o: ..\..\..\..\Library\Nu-LB-NUC140\Include\Font5x7.h
