@@ -16,19 +16,17 @@ typedef struct {
     const char *name;
     uint8_t seconds;
     uint8_t lives;
-    uint8_t enemySteps;
     uint8_t traps;
 } MazeRules;
 
 static const MazeRules rules[] = {
-    {"EASY", 90, 3, 30, 1}, {"NORMAL", 75, 3, 22, 2}, {"HARD", 60, 2, 15, 3}
+    {"EASY", 90, 3, 1}, {"NORMAL", 75, 3, 2}, {"HARD", 60, 2, 3}
 };
 static const int8_t offsets[] = {-(int)WIDTH, -1, 1, WIDTH};
 static const uint8_t directionKeys[] = {2, 4, 6, 8};
 static uint8_t passages[CELLS];
 static uint8_t objects[CELLS];
-static uint8_t explored[CELLS];
-static uint8_t distance[CELLS];
+static uint8_t fromKey[CELLS];
 static uint8_t fromStart[CELLS];
 static uint8_t fromExit[CELLS];
 static uint8_t queue[CELLS];
@@ -36,9 +34,9 @@ static uint32_t rng;
 static uint16_t best;
 static uint16_t stepsLeft;
 static uint8_t difficulty;
-static uint8_t player, enemy, enemyStart, exitCell, keyCell;
-static uint8_t lives, power, hasKey, light, invulnerable;
-static uint8_t enemyTimer, warningTimer, repeatTimer;
+static uint8_t player, exitCell, keyCell;
+static uint8_t lives, power, hasKey, viewRadius, invulnerable;
+static uint8_t repeatTimer;
 static MazeScreen screen;
 
 static uint32_t Random(void)
@@ -122,9 +120,9 @@ static uint8_t PickObjectCell(uint8_t trap)
         uint8_t onExitPath;
 
         if (!passages[cell] || objects[cell] || cell == START ||
-            cell == keyCell || cell == exitCell || cell == enemyStart) continue;
-        onKeyPath = fromStart[cell] + distance[cell] == fromStart[keyCell];
-        onExitPath = fromExit[cell] + distance[cell] == fromExit[keyCell];
+            cell == keyCell || cell == exitCell) continue;
+        onKeyPath = fromStart[cell] + fromKey[cell] == fromStart[keyCell];
+        onExitPath = fromExit[cell] + fromKey[cell] == fromExit[keyCell];
         if (trap && (onKeyPath || onExitPath)) continue;
         if (Random() % ++count == 0U) chosen = cell;
     }
@@ -155,16 +153,8 @@ static void Generate(void)
         }
     }
     Flood(exitCell, fromExit);
-    Flood(keyCell, distance);
+    Flood(keyCell, fromKey);
 
-    count = 0;
-    enemyStart = NONE;
-    for (cell = 0; cell < CELLS; ++cell) {
-        if (cell != keyCell && cell != exitCell && fromStart[cell] != NONE &&
-            fromStart[cell] >= 10U && Random() % ++count == 0U) {
-            enemyStart = cell;
-        }
-    }
     cell = PickObjectCell(0);
     if (cell != NONE) objects[cell] = BATTERY;
     for (traps = 0; traps < rules[difficulty].traps; ++traps) {
@@ -174,25 +164,9 @@ static void Generate(void)
     }
 }
 
-static uint8_t Radius(void)
+static uint8_t ViewRadius(void)
 {
-    return power ? light : 1U;
-}
-
-static void Reveal(void)
-{
-    uint8_t cell;
-
-    for (cell = 0; cell < CELLS; ++cell) {
-        uint8_t dir;
-
-        if (distance[cell] > Radius()) continue;
-        explored[cell] = 1;
-        for (dir = 0; dir < 4U; ++dir) {
-            uint8_t neighbor = (uint8_t)(cell + offsets[dir]);
-            if (!passages[neighbor]) explored[neighbor] = 1;
-        }
-    }
+    return power ? viewRadius : 1U;
 }
 
 static uint16_t Seconds(void)
@@ -208,34 +182,25 @@ static unsigned int Score(void)
 static void Start(void)
 {
     Generate();
-    memset(explored, 0, sizeof(explored));
     player = START;
-    enemy = enemyStart;
     lives = rules[difficulty].lives;
     stepsLeft = rules[difficulty].seconds * 50U;
     power = 100;
-    hasKey = invulnerable = warningTimer = repeatTimer = 0;
-    light = 2;
-    enemyTimer = rules[difficulty].enemySteps;
-    Flood(player, distance);
-    Reveal();
+    hasKey = invulnerable = repeatTimer = 0;
+    viewRadius = 2;
     ArcadeBeep(0);
     ArcadeIndicators(lives, Seconds());
     screen = PLAY;
 }
 
-static void CheckContact(void)
+static void CheckTrap(void)
 {
-    if (invulnerable || (player != enemy && objects[player] != TRAP)) return;
-    if (objects[player] == TRAP) objects[player] = 0;
+    if (invulnerable || objects[player] != TRAP) return;
+    objects[player] = 0;
 
     --lives;
     player = START;
-    enemy = enemyStart;
-    enemyTimer = rules[difficulty].enemySteps;
-    warningTimer = 40;
     invulnerable = 50;
-    Flood(player, distance);
     ArcadeBeep(130);
 }
 
@@ -245,13 +210,11 @@ static void Move(uint8_t dir)
 
     if (!passages[next]) return;
     player = next;
-    Flood(player, distance);
-    Reveal();
     if (objects[player] == BATTERY) {
         power = power > 70U ? 100U : power + 30U;
         objects[player] = 0;
     }
-    CheckContact();
+    CheckTrap();
 }
 
 static uint8_t Direction(uint8_t key)
@@ -309,29 +272,16 @@ uint8_t MazeKey(uint8_t key)
     return 1;
 }
 
-static void MoveEnemy(void)
-{
-    uint8_t dir;
-
-    for (dir = 0; dir < 4U; ++dir) {
-        uint8_t next = (uint8_t)(enemy + offsets[dir]);
-        if (distance[next] < distance[enemy]) {
-            enemy = next;
-            break;
-        }
-    }
-}
-
 void MazeUpdate(uint16_t adc, uint8_t heldKey)
 {
     uint8_t dir;
     uint8_t drain;
 
     if (screen != PLAY) return;
-    light = adc < 1365U ? 2U : adc < 2730U ? 4U : 6U;
+    viewRadius = adc < 1365U ? 1U : adc < 2730U ? 2U : 3U;
     --stepsLeft;
     if (stepsLeft % 50U == 0U) {
-        drain = light == 6U ? 4U : light / 2U;
+        drain = ViewRadius() == 3U ? 4U : ViewRadius();
         power = power > drain ? power - drain : 0U;
     }
 
@@ -342,18 +292,7 @@ void MazeUpdate(uint16_t adc, uint8_t heldKey)
         Move(dir);
         repeatTimer = 7;
     }
-    if (--enemyTimer == 0U) {
-        MoveEnemy();
-        enemyTimer = rules[difficulty].enemySteps;
-    }
-    if (lives) CheckContact();
-    Reveal();
-
-    if (warningTimer) --warningTimer;
-    if (!warningTimer && distance[enemy] <= 3U) {
-        warningTimer = 40;
-        ArcadeBeep(35);
-    }
+    if (lives) CheckTrap();
 
     if (!lives || !stepsLeft) {
         screen = LOSE;
@@ -374,7 +313,6 @@ static void Symbol(uint8_t x, uint8_t y, uint8_t kind)
     static const uint8_t rows[][5] = {
         {31, 31, 31, 31, 31}, /* wall */
         {4, 4, 31, 4, 4},     /* player */
-        {17, 10, 4, 10, 17},  /* pursuer */
         {4, 10, 17, 10, 4},   /* key */
         {31, 17, 21, 17, 31}, /* locked exit */
         {31, 17, 17, 17, 31}, /* open exit */
@@ -393,25 +331,33 @@ static void Symbol(uint8_t x, uint8_t y, uint8_t kind)
 
 static void DrawMaze(void)
 {
-    uint8_t cell;
+    int radius = ViewRadius();
+    int playerX = player % WIDTH;
+    int playerY = player / WIDTH;
+    int dx;
+    int dy;
     uint8_t x;
     uint8_t y;
 
-    for (cell = 0; cell < CELLS; ++cell) {
-        uint8_t visible;
+    for (dy = -radius; dy <= radius; ++dy) {
+        for (dx = -radius; dx <= radius; ++dx) {
+            int mapX = playerX + dx;
+            int mapY = playerY + dy;
+            uint8_t cell;
 
-        if (!explored[cell]) continue;
-        x = 2U + (cell % WIDTH) * 5U;
-        y = 4U + (cell / WIDTH) * 5U;
-        visible = distance[cell] <= Radius();
-        if (!passages[cell]) Symbol(x, y, 0);
-        else if (cell == player) Symbol(x, y, 1);
-        else if (visible && cell == enemy) Symbol(x, y, 2);
-        else if (visible && cell == keyCell && !hasKey) Symbol(x, y, 3);
-        else if (visible && cell == exitCell) Symbol(x, y, hasKey ? 5U : 4U);
-        else if (visible && objects[cell] == TRAP) Symbol(x, y, 6);
-        else if (visible && objects[cell] == BATTERY) Symbol(x, y, 7);
-        else if (!visible) Pixel(x + 2U, y + 2U);
+            if (mapX < 0 || mapX >= (int)WIDTH ||
+                mapY < 0 || mapY >= (int)HEIGHT) continue;
+            cell = (uint8_t)(mapY * WIDTH + mapX);
+            x = (uint8_t)(47 + dx * 5);
+            y = (uint8_t)(29 + dy * 5);
+
+            if (!passages[cell]) Symbol(x, y, 0);
+            else if (cell == player) Symbol(x, y, 1);
+            else if (cell == keyCell && !hasKey) Symbol(x, y, 2);
+            else if (cell == exitCell) Symbol(x, y, hasKey ? 4U : 3U);
+            else if (objects[cell] == TRAP) Symbol(x, y, 5);
+            else if (objects[cell] == BATTERY) Symbol(x, y, 6);
+        }
     }
 
     ArcadeText(99, 4, "PWR", 1);
@@ -437,7 +383,7 @@ void MazeRender(void)
         ArcadeText(31, 0, "MAZE ESCAPE", 1);
         ArcadeText(34, 10, "DIFFICULTY", 1);
         ArcadeText(2, 22, "2468 MOVE  5 KEY", 1);
-        ArcadeText(2, 32, "VR1 LIGHT", 1);
+        ArcadeText(2, 32, "VR1 VIEW SIZE", 1);
         ArcadeText(46, 43, rules[difficulty].name, 1);
         ArcadeText(2, 56, "2/8  5 START  9 BACK", 1);
         break;
