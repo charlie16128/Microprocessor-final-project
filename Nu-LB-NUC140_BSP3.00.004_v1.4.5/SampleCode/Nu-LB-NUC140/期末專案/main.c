@@ -44,7 +44,7 @@ void ArcadeBeep(uint16_t durationMs)
     buzzerMs = durationMs;
 }
 
-void ArcadeRaceIndicators(uint8_t lives, uint16_t speed)
+void ArcadeIndicators(uint8_t lives, uint16_t value)
 {
     uint8_t digit;
     uint16_t packed = 0;
@@ -53,8 +53,8 @@ void ArcadeRaceIndicators(uint8_t lives, uint16_t speed)
     PA13 = lives < 2U;
     PA14 = lives < 3U;
     for (digit = 0; digit < 4U; ++digit) {
-        packed |= (uint16_t)((speed % 10U) << (digit * 4U));
-        speed /= 10U;
+        packed |= (uint16_t)((value % 10U) << (digit * 4U));
+        value /= 10U;
     }
     segmentDigits = packed;
     segmentEnabled = lives != 0U;
@@ -204,13 +204,13 @@ static void HandleMenuKey(uint8_t key, uint8_t *selected)
     DrawMenu(*selected, 0U);
 }
 
-static void InitRaceHardware(void)
+static void InitGameHardware(void)
 {
     GPIO_SetMode(PA, BIT12 | BIT13 | BIT14, GPIO_MODE_OUTPUT);
     GPIO_SetMode(PB, BIT11, GPIO_MODE_OUTPUT);
     PB11 = 1;
     OpenSevenSegment();
-    ArcadeRaceIndicators(0, 0);
+    ArcadeIndicators(0, 0);
 
     ADC_Open(ADC, ADC_INPUT_MODE, ADC_OPERATION_MODE, ADC_CHANNEL_MASK);
     ADC_POWER_ON(ADC);
@@ -220,22 +220,43 @@ static void InitRaceHardware(void)
     ADC_START_CONV(ADC);
 }
 
+typedef struct {
+    void (*init)(uint32_t seed);
+    uint8_t (*key)(uint8_t key);
+    void (*update)(uint16_t adc, uint8_t heldKey);
+    void (*render)(void);
+    void (*exit)(void);
+} Game;
+
+static void UpdateRacing(uint16_t adc, uint8_t heldKey)
+{
+    RacingUpdate(adc, heldKey == KEY_SELECT);
+}
+
+/* Indexed in the same order as the menu cards. */
+static const Game playableGames[] = {
+    {RacingInit, RacingKey, UpdateRacing, RacingRender, RacingExit},
+    {0},
+    {MazeInit, MazeKey, MazeUpdate, MazeRender, MazeExit},
+    {0}
+};
+
 int32_t main(void)
 {
     uint32_t lastSample = 0;
     uint32_t lastFrame = 0;
     uint32_t lastStep = 0;
-    uint16_t throttle = 0;
+    uint16_t adc = 0;
     uint8_t selected = 0;
     uint8_t candidate = 0;
     uint8_t stableKey = 0;
     uint8_t sameReads = 0;
-    uint8_t racing = 0;
+    const Game *active = 0;
 
     SYS_Init();
     init_LCD();
     OpenKeyPad();
-    InitRaceHardware();
+    InitGameHardware();
     DrawMenu(selected, 0U);
 
     SystemCoreClockUpdate();
@@ -257,43 +278,40 @@ int32_t main(void)
             }
             if (sameReads == KEY_STABLE_READS && candidate != stableKey) {
                 stableKey = candidate;
-                if (racing && key) {
-                    racing = RacingKey(key);
-                    if (racing) {
-                        RacingRender();
-                    } else {
-                        RacingExit();
+                if (active && key) {
+                    if (!active->key(key)) {
+                        active->exit();
+                        active = 0;
                         DrawMenu(selected, 0U);
                     }
+                } else if (!active && key == KEY_SELECT && playableGames[selected].init) {
+                    active = &playableGames[selected];
+                    active->init(now);
+                    active->render();
                     lastFrame = now;
-                } else if (!racing && key == KEY_SELECT && selected == 0U) {
-                    RacingInit(now);
-                    racing = 1;
-                    RacingRender();
-                    lastFrame = now;
-                } else if (!racing) {
+                } else if (!active) {
                     HandleMenuKey(key, &selected);
                 }
             }
         }
 
-        if (now - lastStep >= RACING_STEP_MS) {
-            uint32_t steps = (now - lastStep) / RACING_STEP_MS;
+        if (now - lastStep >= ARCADE_STEP_MS) {
+            uint32_t steps = (now - lastStep) / ARCADE_STEP_MS;
 
-            lastStep += steps * RACING_STEP_MS;
-            throttle = (uint16_t)((3U * throttle + adcRaw + 2U) / 4U);
+            lastStep += steps * ARCADE_STEP_MS;
+            adc = (uint16_t)((3U * adc + adcRaw + 2U) / 4U);
             if (!ADC_IS_BUSY(ADC)) ADC_START_CONV(ADC);
-            if (racing) {
+            if (active) {
                 /* Allow for SPI frame transfers without unbounded catch-up. */
                 if (steps > 4U) steps = 4U;
                 while (steps-- != 0U) {
-                    RacingUpdate(throttle, stableKey == KEY_SELECT);
+                    active->update(adc, stableKey);
                 }
             }
         }
-        if (racing && now - lastFrame >= 50U) {
+        if (active && now - lastFrame >= 50U) {
             lastFrame = now;
-            RacingRender();
+            active->render();
         }
     }
 }

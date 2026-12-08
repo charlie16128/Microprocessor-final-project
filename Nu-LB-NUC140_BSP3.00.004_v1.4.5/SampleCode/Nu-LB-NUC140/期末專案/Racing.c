@@ -5,8 +5,8 @@
 #define PLAYER_X 12
 #define OBSTACLE_POOL 8U
 #define MAX_SPEED 180U
-#define BOOST_STEPS (1000U / RACING_STEP_MS)
-#define RESPAWN_STEPS (1000U / RACING_STEP_MS)
+#define BOOST_STEPS (1000U / ARCADE_STEP_MS)
+#define RESPAWN_STEPS (1000U / ARCADE_STEP_MS)
 
 typedef enum { CHOOSE, RUNNING, PAUSED, WON, LOST } RaceScreen;
 
@@ -71,7 +71,7 @@ static void StartRace(void)
     boost = 0;
     invulnerable = 0;
     screen = RUNNING;
-    ArcadeRaceIndicators(lives, speed);
+    ArcadeIndicators(lives, speed);
 }
 
 void RacingInit(uint32_t seed)
@@ -197,7 +197,7 @@ void RacingUpdate(uint16_t throttle, uint8_t brake)
 
     if (invulnerable) --invulnerable;
     /* km/h to mm travelled in one 20 ms step. */
-    distanceMm += (uint32_t)speed * RACING_STEP_MS * 5U / 18U;
+    distanceMm += (uint32_t)speed * ARCADE_STEP_MS * 5U / 18U;
     if (distanceMm >= nextSpawnMm) SpawnTraffic();
     TestCollisions();
 
@@ -211,7 +211,7 @@ void RacingUpdate(uint16_t throttle, uint8_t brake)
     if ((screen == WON || screen == LOST) && Score() > bestScore) {
         bestScore = (uint16_t)Score();
     }
-    ArcadeRaceIndicators(lives, speed);
+    ArcadeIndicators(lives, speed);
 }
 
 static void DrawCar(int x, uint8_t y, uint8_t player)
@@ -332,5 +332,5 @@ void RacingRender(void)
 void RacingExit(void)
 {
     ArcadeBeep(0);
-    ArcadeRaceIndicators(0, 0);
+    ArcadeIndicators(0, 0);
 }
