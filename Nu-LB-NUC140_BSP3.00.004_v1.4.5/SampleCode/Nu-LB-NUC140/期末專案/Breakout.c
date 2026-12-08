@@ -435,7 +435,10 @@ static void DrawPlay(void)
     }
     for (i = 0; i < DROPS; ++i) {
         if (drops[i].type && drops[i].y / UNIT <= 56U) {
-            char label[] = {drops[i].type, '\0'};
+            char label[2];
+
+            label[0] = drops[i].type;
+            label[1] = '\0';
             ArcadeText(drops[i].x - 2U, (uint8_t)(drops[i].y / UNIT), label, 1);
         }
     }
