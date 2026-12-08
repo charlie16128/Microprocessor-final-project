@@ -504,6 +504,11 @@
               <FilePath>..\main.c</FilePath>
             </File>
             <File>
+              <FileName>Racing.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Racing.c</FilePath>
+            </File>
+            <File>
               <FileName>SYS_init.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\..\Library\Nu-LB-NUC140\Source\SYS_init.c</FilePath>

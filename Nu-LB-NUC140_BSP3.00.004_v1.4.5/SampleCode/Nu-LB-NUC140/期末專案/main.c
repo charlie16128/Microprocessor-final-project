@@ -4,6 +4,9 @@
 #include "LCD.h"
 #include "Scankey.h"
 #include "Font5x7.h"
+#include "MCU_init.h"
+#include "Seven_Segment.h"
+#include "Arcade.h"
 
 #define KEY_SAMPLE_MS 10U
 #define KEY_STABLE_READS 3U
@@ -35,13 +38,69 @@ static const GameCard games[] = {
 static uint8_t frame[LCD_Xmax * (LCD_Ymax / 8)];
 static volatile uint32_t systemMs;
 
+static volatile uint16_t adcRaw;
+static volatile uint16_t buzzerMs;
+static volatile uint16_t segmentDigits;
+static volatile uint8_t segmentEnabled;
+
+void ArcadeBeep(uint16_t durationMs)
+{
+    buzzerMs = durationMs;
+}
+
+void ArcadeRaceIndicators(uint8_t lives, uint16_t speed)
+{
+    uint8_t digit;
+    uint16_t packed = 0;
+
+    PA12 = lives < 1U;
+    PA13 = lives < 2U;
+    PA14 = lives < 3U;
+    for (digit = 0; digit < 4U; ++digit) {
+        packed |= (uint16_t)((speed % 10U) << (digit * 4U));
+        speed /= 10U;
+    }
+    segmentDigits = packed;
+    segmentEnabled = lives != 0U;
+}
+
+void ADC_IRQHandler(void)
+{
+    if (ADC_GET_INT_FLAG(ADC, ADC_ADF_INT)) {
+        adcRaw = (uint16_t)ADC_GET_CONVERSION_DATA(ADC, 7);
+        ADC_CLR_INT_FLAG(ADC, ADC_ADF_INT);
+    }
+}
+
 void SysTick_Handler(void)
 {
+    static uint8_t digit;
+
     ++systemMs;
+    PB11 = buzzerMs == 0U;
+    if (buzzerMs) --buzzerMs;
+
+    if ((systemMs & 1U) == 0U) {
+        CloseSevenSegment();
+        if (segmentEnabled) {
+            ShowSevenSegment(digit, (segmentDigits >> (digit * 4U)) & 0xFU);
+            digit = (digit + 1U) % 4U;
+        }
+    }
+}
+
+void ArcadeClear(void)
+{
+    memset(frame, 0, sizeof(frame));
+}
+
+void ArcadePresent(void)
+{
+    draw_LCD(frame);
 }
 
 /* LCD.c stores vertical groups of eight pixels, least-significant bit on top. */
-static void Plot(uint8_t x, uint8_t y, uint8_t on)
+void ArcadePixel(uint8_t x, uint8_t y, uint8_t on)
 {
     uint8_t *column = &frame[x + (y / 8U) * LCD_Xmax];
     uint8_t mask = (uint8_t)(1U << (y % 8U));
@@ -53,7 +112,7 @@ static void Plot(uint8_t x, uint8_t y, uint8_t on)
     }
 }
 
-static void DrawText(uint8_t x, uint8_t y, const char *text, uint8_t on)
+void ArcadeText(uint8_t x, uint8_t y, const char *text, uint8_t on)
 {
     for (; *text != '\0'; ++text, x += 6U) {
         uint8_t col;
@@ -63,7 +122,7 @@ static void DrawText(uint8_t x, uint8_t y, const char *text, uint8_t on)
             uint8_t row;
             for (row = 0; row < 7U; ++row) {
                 if (glyph[col] & (1U << row)) {
-                    Plot(x + col, y + row, on);
+                    ArcadePixel(x + col, y + row, on);
                 }
             }
         }
@@ -81,7 +140,7 @@ static void DrawCard(uint8_t slot, const GameCard *game, uint8_t selected)
         for (col = 0; col < 59U; ++col) {
             if (selected || row == 0U || row == 18U ||
                 col == 0U || col == 58U) {
-                Plot(x + col, y + row, 1U);
+                ArcadePixel(x + col, y + row, 1U);
             }
         }
     }
@@ -89,13 +148,13 @@ static void DrawCard(uint8_t slot, const GameCard *game, uint8_t selected)
     for (col = 0; col < 8U; ++col) {
         for (row = 0; row < 8U; ++row) {
             if (game->icon[col] & (1U << row)) {
-                Plot(x + 4U + col, y + 5U + row, !selected);
+                ArcadePixel(x + 4U + col, y + 5U + row, !selected);
             }
         }
     }
 
-    DrawText(x + 15U, y + (game->line2[0] ? 2U : 6U), game->line1, !selected);
-    DrawText(x + 15U, y + 10U, game->line2, !selected);
+    ArcadeText(x + 15U, y + (game->line2[0] ? 2U : 6U), game->line1, !selected);
+    ArcadeText(x + 15U, y + 10U, game->line2, !selected);
 }
 
 static void DrawMenu(uint8_t page, uint8_t selected, uint8_t showStatus)
@@ -104,12 +163,12 @@ static void DrawMenu(uint8_t page, uint8_t selected, uint8_t showStatus)
     uint8_t x;
     char pageLabel[] = "1/2";
 
-    memset(frame, 0, sizeof(frame));
-    DrawText(31U, 4U, "MINI ARCADE", 1U);
+    ArcadeClear();
+    ArcadeText(31U, 4U, "MINI ARCADE", 1U);
     pageLabel[0] += page;
-    DrawText(106U, 4U, pageLabel, 1U);
+    ArcadeText(106U, 4U, pageLabel, 1U);
     for (x = 3U; x < 125U; ++x) {
-        Plot(x, 12U, 1U);
+        ArcadePixel(x, 12U, 1U);
     }
 
     for (slot = 0; slot < CARDS_PER_PAGE; ++slot) {
@@ -120,11 +179,11 @@ static void DrawMenu(uint8_t page, uint8_t selected, uint8_t showStatus)
     }
 
     if (showStatus) {
-        DrawText(31U, 57U, "COMING SOON", 1U);
+        ArcadeText(31U, 57U, "COMING SOON", 1U);
     } else {
-        DrawText(4U, 57U, "2468 MOVE 5 OK 9 PG", 1U);
+        ArcadeText(4U, 57U, "2468 MOVE 5 OK 9 PG", 1U);
     }
-    draw_LCD(frame);
+    ArcadePresent();
 }
 
 static void HandleMenuKey(uint8_t key, uint8_t *page, uint8_t *selected)
@@ -161,18 +220,39 @@ static void HandleMenuKey(uint8_t key, uint8_t *page, uint8_t *selected)
     DrawMenu(*page, *selected, 0U);
 }
 
+static void InitRaceHardware(void)
+{
+    GPIO_SetMode(PA, BIT12 | BIT13 | BIT14, GPIO_MODE_OUTPUT);
+    GPIO_SetMode(PB, BIT11, GPIO_MODE_OUTPUT);
+    PB11 = 1;
+    OpenSevenSegment();
+    ArcadeRaceIndicators(0, 0);
+
+    ADC_Open(ADC, ADC_INPUT_MODE, ADC_OPERATION_MODE, ADC_CHANNEL_MASK);
+    ADC_POWER_ON(ADC);
+    ADC_CLR_INT_FLAG(ADC, ADC_ADF_INT);
+    ADC_EnableInt(ADC, ADC_ADF_INT);
+    NVIC_EnableIRQ(ADC_IRQn);
+    ADC_START_CONV(ADC);
+}
+
 int32_t main(void)
 {
     uint32_t lastSample = 0;
+    uint32_t lastFrame = 0;
+    uint32_t lastStep = 0;
+    uint16_t throttle = 0;
     uint8_t page = 0;
     uint8_t selected = 0;
     uint8_t candidate = 0;
     uint8_t stableKey = 0;
     uint8_t sameReads = 0;
+    uint8_t racing = 0;
 
     SYS_Init();
     init_LCD();
     OpenKeyPad();
+    InitRaceHardware();
     DrawMenu(page, selected, 0U);
 
     SystemCoreClockUpdate();
@@ -180,23 +260,57 @@ int32_t main(void)
 
     for (;;) {
         uint32_t now = systemMs;
-        uint8_t key;
 
-        if (now - lastSample < KEY_SAMPLE_MS) {
-            continue;
+        if (now - lastSample >= KEY_SAMPLE_MS) {
+            uint8_t key = ScanKey();
+
+            lastSample = now;
+            if (key != candidate) {
+                candidate = key;
+                sameReads = 0;
+            }
+            if (sameReads < KEY_STABLE_READS) {
+                ++sameReads;
+            }
+            if (sameReads == KEY_STABLE_READS && candidate != stableKey) {
+                stableKey = candidate;
+                if (racing && key) {
+                    racing = RacingKey(key);
+                    if (racing) {
+                        RacingRender();
+                    } else {
+                        RacingExit();
+                        DrawMenu(page, selected, 0U);
+                    }
+                    lastFrame = now;
+                } else if (!racing && key == KEY_SELECT && page == 0U && selected == 1U) {
+                    RacingInit(now);
+                    racing = 1;
+                    RacingRender();
+                    lastFrame = now;
+                } else if (!racing) {
+                    HandleMenuKey(key, &page, &selected);
+                }
+            }
         }
-        lastSample = now;
-        key = ScanKey();
-        if (key != candidate) {
-            candidate = key;
-            sameReads = 0;
+
+        if (now - lastStep >= RACING_STEP_MS) {
+            uint32_t steps = (now - lastStep) / RACING_STEP_MS;
+
+            lastStep += steps * RACING_STEP_MS;
+            throttle = (uint16_t)((3U * throttle + adcRaw + 2U) / 4U);
+            if (!ADC_IS_BUSY(ADC)) ADC_START_CONV(ADC);
+            if (racing) {
+                /* Allow for SPI frame transfers without unbounded catch-up. */
+                if (steps > 4U) steps = 4U;
+                while (steps-- != 0U) {
+                    RacingUpdate(throttle, stableKey == KEY_SELECT);
+                }
+            }
         }
-        if (sameReads < KEY_STABLE_READS) {
-            ++sameReads;
-        }
-        if (sameReads == KEY_STABLE_READS && candidate != stableKey) {
-            stableKey = candidate;
-            HandleMenuKey(stableKey, &page, &selected);
+        if (racing && now - lastFrame >= 50U) {
+            lastFrame = now;
+            RacingRender();
         }
     }
 }
