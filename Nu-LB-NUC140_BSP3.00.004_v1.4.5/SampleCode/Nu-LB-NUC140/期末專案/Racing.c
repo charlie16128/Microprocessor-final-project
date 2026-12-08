@@ -4,6 +4,7 @@
 
 #define PLAYER_X 12
 #define OBSTACLE_POOL 8U
+#define CRUISE_SPEED 135U
 #define MAX_SPEED 180U
 #define BOOST_STEPS (1000U / ARCADE_STEP_MS)
 #define RESPAWN_STEPS (1000U / ARCADE_STEP_MS)
@@ -94,10 +95,6 @@ uint8_t RacingKey(uint8_t key)
         if (key == 9U) {
             screen = PAUSED;
             ArcadeBeep(0);
-        } else if (key == 2U && lane > 0U) {
-            --lane;
-        } else if (key == 8U && lane < 2U) {
-            ++lane;
         } else if (key == 1U && nitro > 0U && boost == 0U) {
             --nitro;
             boost = BOOST_STEPS;
@@ -175,15 +172,16 @@ static void TestCollisions(void)
     }
 }
 
-void RacingUpdate(uint16_t throttle, uint8_t brake)
+void RacingUpdate(uint16_t adc, uint8_t brake)
 {
     uint16_t target;
 
     if (screen != RUNNING) return;
 
-    target = (uint16_t)((uint32_t)throttle * 135U / 4095U);
+    lane = adc <= 1365U ? 0U : adc <= 2730U ? 1U : 2U;
+    target = CRUISE_SPEED;
     if (boost) {
-        target += 45U;
+        target = MAX_SPEED;
         --boost;
     }
     if (brake) target = 0;
@@ -299,8 +297,8 @@ void RacingRender(void)
     case CHOOSE:
         ArcadeText(46, 0, "RACING", 1);
         ArcadeText(34, 10, "DIFFICULTY", 1);
-        ArcadeText(0, 20, "2/8 LANE  5 BRAKE", 1);
-        ArcadeText(0, 30, "VR1 SPEED  1 NITRO", 1);
+        ArcadeText(0, 20, "VR1 LANE  5 BRAKE", 1);
+        ArcadeText(0, 30, "AUTO SPEED 1 NITRO", 1);
         ArcadeText(46, 43, difficulties[difficulty].name, 1);
         ArcadeText(0, 56, "2/8 5/PB15 GO 9 BACK", 1);
         break;

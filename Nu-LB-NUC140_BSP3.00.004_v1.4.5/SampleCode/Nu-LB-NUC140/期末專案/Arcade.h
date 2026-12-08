@@ -15,7 +15,7 @@ void ArcadeBeep(uint16_t durationMs);
 
 void RacingInit(uint32_t seed);
 uint8_t RacingKey(uint8_t key);
-void RacingUpdate(uint16_t throttle, uint8_t brake);
+void RacingUpdate(uint16_t adc, uint8_t brake);
 void RacingRender(void);
 void RacingExit(void);
 
