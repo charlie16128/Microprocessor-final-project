@@ -186,6 +186,10 @@ static void Move(uint8_t dir)
 
     if (!passages[next]) return;
     player = next;
+    if (player == keyCell && !hasKey) {
+        hasKey = 1;
+        ArcadeBeep(50);
+    }
     if (player == batteryCell) {
         power = power > 70U ? 100U : power + 30U;
         batteryCell = NONE;
@@ -222,9 +226,6 @@ uint8_t MazeKey(uint8_t key)
         if (key == 9U) {
             screen = PAUSE;
             ArcadeBeep(0);
-        } else if (key == 5U && player == keyCell && !hasKey) {
-            hasKey = 1;
-            ArcadeBeep(50);
         } else {
             uint8_t dir = Direction(key);
             if (dir != NONE) {
@@ -358,8 +359,8 @@ void MazeRender(void)
     case CHOOSE:
         ArcadeText(31, 0, "MAZE ESCAPE", 1);
         ArcadeText(34, 10, "DIFFICULTY", 1);
-        ArcadeText(2, 22, "2468 MOVE  5 KEY", 1);
-        ArcadeText(2, 32, "VR1 VIEW SIZE", 1);
+        ArcadeText(2, 22, "2/4/6/8 MOVE", 1);
+        ArcadeText(2, 32, "VR1 VIEW  AUTO KEY", 1);
         ArcadeText(46, 43, rules[difficulty].name, 1);
         ArcadeText(2, 56, "2/8  5 START  9 BACK", 1);
         break;
