@@ -514,6 +514,16 @@
               <FilePath>..\Maze.c</FilePath>
             </File>
             <File>
+              <FileName>Breakout.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Breakout.c</FilePath>
+            </File>
+            <File>
+              <FileName>Rhythm.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Rhythm.c</FilePath>
+            </File>
+            <File>
               <FileName>SYS_init.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\..\Library\Nu-LB-NUC140\Source\SYS_init.c</FilePath>

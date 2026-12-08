@@ -457,13 +457,20 @@ void draw_Pixel(int16_t x, int16_t y, uint16_t fgColor, uint16_t bgColor)
 	lcdWriteData(DisplayBuffer[x+y/8*LCD_Xmax]);
 }
 
+void draw_LCD_columns(const unsigned char *buffer, uint8_t first, uint8_t end)
+{
+    uint8_t x;
+    uint8_t page;
+
+    for (x = first; x < end; ++x) {
+        for (page = 0; page < LCD_Ymax / 8; ++page) {
+            lcdSetAddr(page, LCD_Xmax + 1 - x);
+            lcdWriteData(buffer[x + page * LCD_Xmax]);
+        }
+    }
+}
+
 void draw_LCD(unsigned char *buffer)
 {
-  uint8_t x,y;
-	for (x=0; x<LCD_Xmax; x++) {
-    	for (y=0; y<(LCD_Ymax/8); y++) {
-			   lcdSetAddr(y,(LCD_Xmax+1-x));				
-			   lcdWriteData(buffer[x+y*LCD_Xmax]);
-			}
-		}			
+    draw_LCD_columns(buffer, 0, LCD_Xmax);
 }

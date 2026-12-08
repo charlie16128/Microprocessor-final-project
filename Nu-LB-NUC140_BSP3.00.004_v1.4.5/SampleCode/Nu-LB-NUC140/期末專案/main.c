@@ -33,11 +33,31 @@ static const GameCard games[] = {
 
 static uint8_t frame[LCD_Xmax * (LCD_Ymax / 8)];
 static volatile uint32_t systemMs;
+static uint32_t keyCandidateSince;
+static uint8_t chunkedDisplay;
+static uint8_t nextDisplayColumn = LCD_Xmax;
 
 static volatile uint16_t adcRaw;
 static volatile uint16_t buzzerMs;
 static volatile uint16_t segmentDigits;
 static volatile uint8_t segmentEnabled;
+
+uint32_t ArcadeMillis(void)
+{
+    return systemMs;
+}
+
+uint32_t ArcadeKeyMillis(void)
+{
+    return keyCandidateSince;
+}
+
+void ArcadeLEDs(uint8_t mask)
+{
+    PA12 = (mask & 1U) == 0U;
+    PA13 = (mask & 2U) == 0U;
+    PA14 = (mask & 4U) == 0U;
+}
 
 void ArcadeBeep(uint16_t durationMs)
 {
@@ -97,7 +117,21 @@ void ArcadeClear(void)
 
 void ArcadePresent(void)
 {
-    draw_LCD(frame);
+    if (chunkedDisplay) {
+        nextDisplayColumn = 0;
+    } else {
+        draw_LCD(frame);
+    }
+}
+
+static void ServiceDisplay(void)
+{
+    if (chunkedDisplay && nextDisplayColumn < LCD_Xmax) {
+        uint8_t end = nextDisplayColumn + 2U;
+
+        draw_LCD_columns(frame, nextDisplayColumn, end);
+        nextDisplayColumn = end;
+    }
 }
 
 /* LCD.c stores vertical groups of eight pixels, least-significant bit on top. */
@@ -158,7 +192,7 @@ static void DrawCard(uint8_t slot, const GameCard *game, uint8_t selected)
     ArcadeText(x + 15U, y + 10U, game->line2, !selected);
 }
 
-static void DrawMenu(uint8_t selected, uint8_t showStatus)
+static void DrawMenu(uint8_t selected)
 {
     uint8_t slot;
     uint8_t x;
@@ -173,11 +207,7 @@ static void DrawMenu(uint8_t selected, uint8_t showStatus)
         DrawCard(slot, &games[slot], slot == selected);
     }
 
-    if (showStatus) {
-        ArcadeText(31U, 57U, "COMING SOON", 1U);
-    } else {
-        ArcadeText(13U, 57U, "2/4/6/8 MOVE 5 OK", 1U);
-    }
+    ArcadeText(13U, 57U, "2/4/6/8 MOVE 5 OK", 1U);
     ArcadePresent();
 }
 
@@ -198,15 +228,12 @@ static void HandleMenuKey(uint8_t key, uint8_t *selected)
     case KEY_DOWN:
         if (next < 2U) next += 2U;
         break;
-    case KEY_SELECT:
-        DrawMenu(*selected, 1U);
-        return;
     default:
         return;
     }
 
     *selected = next;
-    DrawMenu(*selected, 0U);
+    DrawMenu(*selected);
 }
 
 static void InitGameHardware(void)
@@ -241,9 +268,9 @@ static void UpdateRacing(uint16_t adc, uint8_t heldKey)
 /* Indexed in the same order as the menu cards. */
 static const Game playableGames[] = {
     {RacingInit, RacingKey, UpdateRacing, RacingRender, RacingExit},
-    {0},
+    {BreakoutInit, BreakoutKey, BreakoutUpdate, BreakoutRender, BreakoutExit},
     {MazeInit, MazeKey, MazeUpdate, MazeRender, MazeExit},
-    {0}
+    {RhythmInit, RhythmKey, RhythmUpdate, RhythmRender, RhythmExit}
 };
 
 int32_t main(void)
@@ -262,7 +289,7 @@ int32_t main(void)
     init_LCD();
     OpenKeyPad();
     InitGameHardware();
-    DrawMenu(selected, 0U);
+    DrawMenu(selected);
 
     SystemCoreClockUpdate();
     SysTick_Config(SystemCoreClock / 1000U);
@@ -276,6 +303,7 @@ int32_t main(void)
             lastSample = now;
             if (key != candidate) {
                 candidate = key;
+                keyCandidateSince = now;
                 sameReads = 0;
             }
             if (sameReads < KEY_STABLE_READS) {
@@ -287,10 +315,12 @@ int32_t main(void)
                     if (!active->key(key)) {
                         active->exit();
                         active = 0;
-                        DrawMenu(selected, 0U);
+                        chunkedDisplay = 0;
+                        DrawMenu(selected);
                     }
-                } else if (!active && key == KEY_SELECT && playableGames[selected].init) {
+                } else if (!active && key == KEY_SELECT) {
                     active = &playableGames[selected];
+                    chunkedDisplay = active->init == RhythmInit;
                     active->init(now);
                     active->render();
                     lastFrame = now;
@@ -314,9 +344,11 @@ int32_t main(void)
                 }
             }
         }
-        if (active && now - lastFrame >= 50U) {
+        if (active && now - lastFrame >= 50U &&
+            (!chunkedDisplay || nextDisplayColumn == LCD_Xmax)) {
             lastFrame = now;
             active->render();
         }
+        ServiceDisplay();
     }
 }

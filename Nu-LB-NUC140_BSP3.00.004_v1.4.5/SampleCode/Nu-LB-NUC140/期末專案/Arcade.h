@@ -25,4 +25,20 @@ void MazeUpdate(uint16_t adc, uint8_t heldKey);
 void MazeRender(void);
 void MazeExit(void);
 
+uint32_t ArcadeMillis(void);
+uint32_t ArcadeKeyMillis(void);
+void ArcadeLEDs(uint8_t mask);
+
+void BreakoutInit(uint32_t seed);
+uint8_t BreakoutKey(uint8_t key);
+void BreakoutUpdate(uint16_t adc, uint8_t heldKey);
+void BreakoutRender(void);
+void BreakoutExit(void);
+
+void RhythmInit(uint32_t seed);
+uint8_t RhythmKey(uint8_t key);
+void RhythmUpdate(uint16_t adc, uint8_t heldKey);
+void RhythmRender(void);
+void RhythmExit(void);
+
 #endif
