@@ -302,14 +302,14 @@ void RacingRender(void)
         ArcadeText(0, 20, "2/8 LANE  5 BRAKE", 1);
         ArcadeText(0, 30, "VR1 SPEED  1 NITRO", 1);
         ArcadeText(46, 43, difficulties[difficulty].name, 1);
-        ArcadeText(0, 56, "2/8  5 START  9 BACK", 1);
+        ArcadeText(0, 56, "2/8 5/PB15 GO 9 BACK", 1);
         break;
     case RUNNING:
         DrawRace();
         break;
     case PAUSED:
         ArcadeText(28, 8, "RACING PAUSE", 1);
-        ArcadeText(16, 27, "5 RESUME", 1);
+        ArcadeText(16, 27, "5/PB15 RESUME", 1);
         ArcadeText(16, 39, "1 RESTART", 1);
         ArcadeText(16, 51, "9 MENU", 1);
         break;
@@ -322,7 +322,7 @@ void RacingRender(void)
         ArcadeText(16, 26, line, 1);
         sprintf(line, "BEST  %u", (unsigned int)bestScore);
         ArcadeText(16, 37, line, 1);
-        ArcadeText(6, 54, "5 RETRY  9 MENU", 1);
+        ArcadeText(6, 54, "5/PB15 RETRY 9 MENU", 1);
         break;
     }
     }

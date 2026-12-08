@@ -260,14 +260,14 @@ void RhythmRender(void)
         ArcadeText(7, 26, "VR1 NOTE SPEED", 1);
         sprintf(line, "%s %s", rules[difficulty].name, speedNames[speed]);
         ArcadeText(7, 40, line, 1);
-        ArcadeText(2, 56, "2/8  5 START  9 BACK", 1);
+        ArcadeText(2, 56, "2/8 5/PB15 GO 9 BACK", 1);
         break;
     case PLAY:
         DrawPlay();
         break;
     case PAUSE:
         ArcadeText(28, 8, "RHYTHM PAUSE", 1);
-        ArcadeText(16, 27, "5 RESUME", 1);
+        ArcadeText(16, 27, "5/PB15 RESUME", 1);
         ArcadeText(16, 39, "1 RESTART", 1);
         ArcadeText(16, 51, "9 MENU", 1);
         break;
@@ -280,7 +280,7 @@ void RhythmRender(void)
         ArcadeText(8, 26, line, 1);
         sprintf(line, "BEST %u", (unsigned int)best[difficulty]);
         ArcadeText(8, 39, line, 1);
-        ArcadeText(8, 54, "5 RETRY  9 MENU", 1);
+        ArcadeText(8, 54, "5/PB15 RETRY 9 MENU", 1);
         break;
     }
     ArcadePresent();

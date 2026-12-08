@@ -130,9 +130,13 @@ static void Launch(void)
     screen = PLAY;
 }
 
-void BreakoutServeButton(void)
+void BreakoutConfirmButton(void)
 {
-    if (screen == SERVE) Launch();
+    if (screen == SERVE) {
+        Launch();
+    } else {
+        BreakoutKey(5U);
+    }
 }
 
 void BreakoutInit(uint32_t seed)
@@ -458,7 +462,7 @@ void BreakoutRender(void)
         ArcadeText(4, 14, "VR1 MOVE PADDLE", 1);
         ArcadeText(4, 26, "PB15 SERVE  1 SAVE", 1);
         ArcadeText(45, 41, rules[difficulty].name, 1);
-        ArcadeText(2, 56, "2/8  5 START  9 BACK", 1);
+        ArcadeText(2, 56, "2/8 5/PB15 GO 9 BACK", 1);
         break;
     case SERVE:
     case PLAY:
@@ -466,7 +470,7 @@ void BreakoutRender(void)
         break;
     case PAUSE:
         ArcadeText(30, 8, "BRICK PAUSE", 1);
-        ArcadeText(16, 27, "5 RESUME", 1);
+        ArcadeText(16, 27, "5/PB15 RESUME", 1);
         ArcadeText(16, 39, "1 RESTART", 1);
         ArcadeText(16, 51, "9 MENU", 1);
         break;
@@ -479,7 +483,7 @@ void BreakoutRender(void)
         ArcadeText(12, 26, line, 1);
         sprintf(line, "BEST %u", (unsigned int)best[difficulty]);
         ArcadeText(12, 38, line, 1);
-        ArcadeText(6, 54, "5 RETRY  9 MENU", 1);
+        ArcadeText(6, 54, "5/PB15 RETRY 9 MENU", 1);
         break;
     }
     ArcadePresent();

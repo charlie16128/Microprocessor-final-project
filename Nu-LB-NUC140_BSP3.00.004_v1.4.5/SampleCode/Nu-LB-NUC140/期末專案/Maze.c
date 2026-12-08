@@ -362,7 +362,7 @@ void MazeRender(void)
         ArcadeText(2, 22, "2/4/6/8 MOVE", 1);
         ArcadeText(2, 32, "VR1 VIEW  AUTO KEY", 1);
         ArcadeText(46, 43, rules[difficulty].name, 1);
-        ArcadeText(2, 56, "2/8  5 START  9 BACK", 1);
+        ArcadeText(2, 56, "2/8 5/PB15 GO 9 BACK", 1);
         break;
     case PLAY:
         DrawMaze();
@@ -370,7 +370,7 @@ void MazeRender(void)
         break;
     case PAUSE:
         ArcadeText(34, 8, "MAZE PAUSE", 1);
-        ArcadeText(16, 27, "5 RESUME", 1);
+        ArcadeText(16, 27, "5/PB15 RESUME", 1);
         ArcadeText(16, 39, "1 RESTART", 1);
         ArcadeText(16, 51, "9 MENU", 1);
         break;
@@ -381,7 +381,7 @@ void MazeRender(void)
         DrawProgress(17, 28);
         sprintf(line, "BEST  %lu", (unsigned long)best);
         ArcadeText(2, 39, line, 1);
-        ArcadeText(6, 54, "5 RETRY  9 MENU", 1);
+        ArcadeText(6, 54, "5/PB15 RETRY 9 MENU", 1);
         break;
     }
     }

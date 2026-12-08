@@ -31,7 +31,7 @@ void ArcadeLEDs(uint8_t mask);
 
 void BreakoutInit(uint32_t seed);
 uint8_t BreakoutKey(uint8_t key);
-void BreakoutServeButton(void);
+void BreakoutConfirmButton(void);
 void BreakoutUpdate(uint16_t adc, uint8_t heldKey);
 void BreakoutRender(void);
 void BreakoutExit(void);

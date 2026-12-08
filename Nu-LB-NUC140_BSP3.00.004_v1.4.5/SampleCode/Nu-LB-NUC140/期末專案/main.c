@@ -10,7 +10,7 @@
 
 #define KEY_SAMPLE_MS 10U
 #define KEY_STABLE_READS 3U
-#define SERVE_DEBOUNCE_MS 40U
+#define CONFIRM_DEBOUNCE_MS 40U
 
 enum {
     KEY_UP = 2, KEY_LEFT = 4, KEY_SELECT = 5,
@@ -34,7 +34,7 @@ static const GameCard games[] = {
 
 static uint8_t frame[LCD_Xmax * (LCD_Ymax / 8)];
 static volatile uint32_t systemMs;
-static volatile uint32_t serveButtonEvents;
+static volatile uint32_t confirmButtonEvents;
 static uint32_t keyCandidateSince;
 static uint8_t chunkedDisplay;
 static uint8_t nextDisplayColumn = LCD_Xmax;
@@ -89,14 +89,14 @@ void ArcadeSevenSegment(uint16_t value, uint8_t enabled)
 
 void EINT1_IRQHandler(void)
 {
-    static uint32_t lastPressMs = 0U - SERVE_DEBOUNCE_MS;
+    static uint32_t lastPressMs = 0U - CONFIRM_DEBOUNCE_MS;
     uint32_t now = systemMs;
 
     if (GPIO_GET_INT_FLAG(PB, BIT15)) {
         GPIO_CLR_INT_FLAG(PB, BIT15);
-        if (now - lastPressMs >= SERVE_DEBOUNCE_MS) {
+        if (now - lastPressMs >= CONFIRM_DEBOUNCE_MS) {
             lastPressMs = now;
-            ++serveButtonEvents;
+            ++confirmButtonEvents;
         }
     }
 }
@@ -223,7 +223,7 @@ static void DrawMenu(uint8_t selected)
         DrawCard(slot, &games[slot], slot == selected);
     }
 
-    ArcadeText(13U, 57U, "2/4/6/8 MOVE 5 OK", 1U);
+    ArcadeText(13U, 57U, "2/4/6/8 5/PB15 OK", 1U);
     ArcadePresent();
 }
 
@@ -298,7 +298,7 @@ static const Game playableGames[] = {
 
 int32_t main(void)
 {
-    uint32_t seenServeButtonEvents = 0;
+    uint32_t seenConfirmButtonEvents = 0;
     uint32_t lastSample = 0;
     uint32_t lastFrame = 0;
     uint32_t lastStep = 0;
@@ -320,13 +320,12 @@ int32_t main(void)
 
     for (;;) {
         uint32_t now = systemMs;
-        uint32_t buttonEvents = serveButtonEvents;
+        uint32_t buttonEvents = confirmButtonEvents;
 
-        if (buttonEvents != seenServeButtonEvents) {
-            seenServeButtonEvents = buttonEvents;
-            if (active && active->init == BreakoutInit) BreakoutServeButton();
-        }
+        uint8_t pb15Pressed = buttonEvents != seenConfirmButtonEvents;
+        uint8_t keyEvent = 0;
 
+        seenConfirmButtonEvents = buttonEvents;
         if (now - lastSample >= KEY_SAMPLE_MS) {
             uint8_t key = ScanKey();
 
@@ -341,22 +340,34 @@ int32_t main(void)
             }
             if (sameReads == KEY_STABLE_READS && candidate != stableKey) {
                 stableKey = candidate;
-                if (active && key) {
-                    if (!active->key(key)) {
-                        active->exit();
-                        active = 0;
-                        chunkedDisplay = 0;
-                        DrawMenu(selected);
-                    }
-                } else if (!active && key == KEY_SELECT) {
-                    active = &playableGames[selected];
-                    chunkedDisplay = active->init == RhythmInit;
-                    active->init(now);
-                    active->render();
-                    lastFrame = now;
-                } else if (!active) {
-                    HandleMenuKey(key, &selected);
+                keyEvent = stableKey;
+            }
+        }
+
+        if (pb15Pressed && (keyEvent == 0U || keyEvent == KEY_SELECT)) {
+            keyEvent = KEY_SELECT;
+        } else {
+            pb15Pressed = 0;
+        }
+
+        if (keyEvent != 0U) {
+            if (active) {
+                if (pb15Pressed && active->init == BreakoutInit) {
+                    BreakoutConfirmButton();
+                } else if (!active->key(keyEvent)) {
+                    active->exit();
+                    active = 0;
+                    chunkedDisplay = 0;
+                    DrawMenu(selected);
                 }
+            } else if (keyEvent == KEY_SELECT) {
+                active = &playableGames[selected];
+                chunkedDisplay = active->init == RhythmInit;
+                active->init(now);
+                active->render();
+                lastFrame = now;
+            } else {
+                HandleMenuKey(keyEvent, &selected);
             }
         }
 
