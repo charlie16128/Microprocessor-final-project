@@ -46,18 +46,23 @@ void ArcadeBeep(uint16_t durationMs)
 
 void ArcadeIndicators(uint8_t lives, uint16_t value)
 {
-    uint8_t digit;
-    uint16_t packed = 0;
-
     PA12 = lives < 1U;
     PA13 = lives < 2U;
     PA14 = lives < 3U;
+    ArcadeSevenSegment(value, lives != 0U);
+}
+
+void ArcadeSevenSegment(uint16_t value, uint8_t enabled)
+{
+    uint8_t digit;
+    uint16_t packed = 0;
+
     for (digit = 0; digit < 4U; ++digit) {
         packed |= (uint16_t)((value % 10U) << (digit * 4U));
         value /= 10U;
     }
     segmentDigits = packed;
-    segmentEnabled = lives != 0U;
+    segmentEnabled = enabled;
 }
 
 void ADC_IRQHandler(void)

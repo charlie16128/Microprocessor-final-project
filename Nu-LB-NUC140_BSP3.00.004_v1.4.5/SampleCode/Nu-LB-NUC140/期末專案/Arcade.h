@@ -10,6 +10,7 @@ void ArcadePixel(uint8_t x, uint8_t y, uint8_t on);
 void ArcadeText(uint8_t x, uint8_t y, const char *text, uint8_t on);
 void ArcadePresent(void);
 void ArcadeIndicators(uint8_t lives, uint16_t value);
+void ArcadeSevenSegment(uint16_t value, uint8_t enabled);
 void ArcadeBeep(uint16_t durationMs);
 
 void RacingInit(uint32_t seed);

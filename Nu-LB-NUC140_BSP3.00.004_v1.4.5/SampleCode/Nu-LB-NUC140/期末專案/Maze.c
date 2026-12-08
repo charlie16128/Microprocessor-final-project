@@ -7,35 +7,29 @@
 #define CELLS (WIDTH * HEIGHT)
 #define NONE 255U
 #define START (WIDTH + 1U)
-#define TRAP 1U
-#define BATTERY 2U
+#define STEPS_PER_SECOND (1000U / ARCADE_STEP_MS)
 
-typedef enum { CHOOSE, PLAY, PAUSE, WIN, LOSE } MazeScreen;
+typedef enum { CHOOSE, PLAY, PAUSE, LOSE } MazeScreen;
 
 typedef struct {
     const char *name;
-    uint8_t seconds;
-    uint8_t lives;
-    uint8_t traps;
+    uint16_t seconds;
 } MazeRules;
 
 static const MazeRules rules[] = {
-    {"EASY", 90, 3, 1}, {"NORMAL", 75, 3, 2}, {"HARD", 60, 2, 3}
+    {"EASY", 300}, {"NORMAL", 180}, {"HARD", 120}
 };
 static const int8_t offsets[] = {-(int)WIDTH, -1, 1, WIDTH};
 static const uint8_t directionKeys[] = {2, 4, 6, 8};
 static uint8_t passages[CELLS];
-static uint8_t objects[CELLS];
-static uint8_t fromKey[CELLS];
 static uint8_t fromStart[CELLS];
-static uint8_t fromExit[CELLS];
 static uint8_t queue[CELLS];
 static uint32_t rng;
-static uint16_t best;
-static uint16_t stepsLeft;
+static uint32_t level, score, best;
+static uint32_t stepsLeft;
 static uint8_t difficulty;
-static uint8_t player, exitCell, keyCell;
-static uint8_t lives, power, hasKey, viewRadius, invulnerable;
+static uint8_t player, exitCell, keyCell, batteryCell;
+static uint8_t power, hasKey, viewRadius;
 static uint8_t repeatTimer;
 static MazeScreen screen;
 
@@ -109,21 +103,14 @@ static void Carve(void)
     }
 }
 
-static uint8_t PickObjectCell(uint8_t trap)
+static uint8_t PickBatteryCell(void)
 {
     uint8_t cell;
     uint8_t chosen = NONE;
     uint8_t count = 0;
 
     for (cell = 0; cell < CELLS; ++cell) {
-        uint8_t onKeyPath;
-        uint8_t onExitPath;
-
-        if (!passages[cell] || objects[cell] || cell == START ||
-            cell == keyCell || cell == exitCell) continue;
-        onKeyPath = fromStart[cell] + fromKey[cell] == fromStart[keyCell];
-        onExitPath = fromExit[cell] + fromKey[cell] == fromExit[keyCell];
-        if (trap && (onKeyPath || onExitPath)) continue;
+        if (!passages[cell] || cell == START || cell == keyCell || cell == exitCell) continue;
         if (Random() % ++count == 0U) chosen = cell;
     }
     return chosen;
@@ -132,11 +119,9 @@ static uint8_t PickObjectCell(uint8_t trap)
 static void Generate(void)
 {
     uint8_t cell;
-    uint8_t traps;
     uint8_t count = 0;
 
     Carve();
-    memset(objects, 0, sizeof(objects));
     Flood(START, fromStart);
     exitCell = START;
     for (cell = 0; cell < CELLS; ++cell) {
@@ -152,16 +137,7 @@ static void Generate(void)
             if (Random() % ++count == 0U) keyCell = cell;
         }
     }
-    Flood(exitCell, fromExit);
-    Flood(keyCell, fromKey);
-
-    cell = PickObjectCell(0);
-    if (cell != NONE) objects[cell] = BATTERY;
-    for (traps = 0; traps < rules[difficulty].traps; ++traps) {
-        cell = PickObjectCell(1);
-        if (cell == NONE) break;
-        objects[cell] = TRAP;
-    }
+    batteryCell = PickBatteryCell();
 }
 
 static uint8_t ViewRadius(void)
@@ -171,37 +147,36 @@ static uint8_t ViewRadius(void)
 
 static uint16_t Seconds(void)
 {
-    return (stepsLeft + 49U) / 50U;
+    return (uint16_t)((stepsLeft + STEPS_PER_SECOND - 1U) / STEPS_PER_SECOND);
 }
 
-static unsigned int Score(void)
-{
-    return screen == WIN ? Seconds() * 10U + lives * 100U : 0U;
-}
-
-static void Start(void)
+static void StartLevel(void)
 {
     Generate();
     player = START;
-    lives = rules[difficulty].lives;
-    stepsLeft = rules[difficulty].seconds * 50U;
+    stepsLeft = rules[difficulty].seconds * STEPS_PER_SECOND;
     power = 100;
-    hasKey = invulnerable = repeatTimer = 0;
+    hasKey = repeatTimer = 0;
     viewRadius = 2;
-    ArcadeBeep(0);
-    ArcadeIndicators(lives, Seconds());
+    ArcadeSevenSegment(Seconds(), 1U);
     screen = PLAY;
 }
 
-static void CheckTrap(void)
+static void StartRun(void)
 {
-    if (invulnerable || objects[player] != TRAP) return;
-    objects[player] = 0;
+    level = 1;
+    score = 0;
+    ArcadeBeep(0);
+    StartLevel();
+}
 
-    --lives;
-    player = START;
-    invulnerable = 50;
-    ArcadeBeep(130);
+static void ClearLevel(void)
+{
+    score += 100U + (stepsLeft / STEPS_PER_SECOND) * 10U;
+    if (score > best) best = score;
+    ++level;
+    StartLevel();
+    ArcadeBeep(100);
 }
 
 static void Move(uint8_t dir)
@@ -210,11 +185,10 @@ static void Move(uint8_t dir)
 
     if (!passages[next]) return;
     player = next;
-    if (objects[player] == BATTERY) {
+    if (player == batteryCell) {
         power = power > 70U ? 100U : power + 30U;
-        objects[player] = 0;
+        batteryCell = NONE;
     }
-    CheckTrap();
 }
 
 static uint8_t Direction(uint8_t key)
@@ -241,7 +215,7 @@ uint8_t MazeKey(uint8_t key)
         if (key == 9U) return 0;
         if (key == 2U && difficulty) --difficulty;
         if (key == 8U && difficulty < 2U) ++difficulty;
-        if (key == 5U) Start();
+        if (key == 5U) StartRun();
         break;
     case PLAY:
         if (key == 9U) {
@@ -261,12 +235,11 @@ uint8_t MazeKey(uint8_t key)
     case PAUSE:
         if (key == 9U) return 0;
         if (key == 5U) screen = PLAY;
-        if (key == 1U) Start();
+        if (key == 1U) StartRun();
         break;
-    case WIN:
     case LOSE:
         if (key == 9U) return 0;
-        if (key == 5U) Start();
+        if (key == 5U) StartRun();
         break;
     }
     return 1;
@@ -280,27 +253,25 @@ void MazeUpdate(uint16_t adc, uint8_t heldKey)
     if (screen != PLAY) return;
     viewRadius = adc < 1365U ? 1U : adc < 2730U ? 2U : 3U;
     --stepsLeft;
-    if (stepsLeft % 50U == 0U) {
+    if (stepsLeft % STEPS_PER_SECOND == 0U) {
         drain = ViewRadius() == 3U ? 4U : ViewRadius();
         power = power > drain ? power - drain : 0U;
     }
 
-    if (invulnerable) --invulnerable;
     dir = Direction(heldKey);
     if (repeatTimer) --repeatTimer;
-    if (dir != NONE && !repeatTimer && lives) {
+    if (dir != NONE && !repeatTimer) {
         Move(dir);
         repeatTimer = 7;
     }
-    if (lives) CheckTrap();
 
-    if (!lives || !stepsLeft) {
+    if (!stepsLeft) {
         screen = LOSE;
     } else if (hasKey && player == exitCell) {
-        screen = WIN;
-        if (Score() > best) best = (uint16_t)Score();
+        ClearLevel();
+        return;
     }
-    ArcadeIndicators(lives, Seconds());
+    ArcadeSevenSegment(Seconds(), 1U);
 }
 
 static void Pixel(uint8_t x, uint8_t y)
@@ -316,7 +287,6 @@ static void Symbol(uint8_t x, uint8_t y, uint8_t kind)
         {4, 10, 17, 10, 4},   /* key */
         {31, 17, 21, 17, 31}, /* locked exit */
         {31, 17, 17, 17, 31}, /* open exit */
-        {4, 4, 10, 10, 31},   /* trap */
         {0, 0, 31, 0, 0}      /* battery */
     };
     uint8_t row;
@@ -355,8 +325,7 @@ static void DrawMaze(void)
             else if (cell == player) Symbol(x, y, 1);
             else if (cell == keyCell && !hasKey) Symbol(x, y, 2);
             else if (cell == exitCell) Symbol(x, y, hasKey ? 4U : 3U);
-            else if (objects[cell] == TRAP) Symbol(x, y, 5);
-            else if (objects[cell] == BATTERY) Symbol(x, y, 6);
+            else if (cell == batteryCell) Symbol(x, y, 5);
         }
     }
 
@@ -369,10 +338,16 @@ static void DrawMaze(void)
     }
 
     ArcadeText(99, 29, hasKey ? "KEY+" : "KEY-", 1);
-    ArcadeText(99, 45, "HP", 1);
-    for (x = 0; x < lives; ++x) {
-        Symbol(99U + x * 7U, 54, 1);
-    }
+}
+
+static void DrawProgress(uint8_t levelY, uint8_t scoreY)
+{
+    char line[17];
+
+    sprintf(line, "LEVEL %lu", (unsigned long)level);
+    ArcadeText(2, levelY, line, 1);
+    sprintf(line, "SCORE %lu", (unsigned long)score);
+    ArcadeText(2, scoreY, line, 1);
 }
 
 void MazeRender(void)
@@ -389,6 +364,7 @@ void MazeRender(void)
         break;
     case PLAY:
         DrawMaze();
+        DrawProgress(49, 57);
         break;
     case PAUSE:
         ArcadeText(34, 8, "MAZE PAUSE", 1);
@@ -396,15 +372,13 @@ void MazeRender(void)
         ArcadeText(16, 39, "1 RESTART", 1);
         ArcadeText(16, 51, "9 MENU", 1);
         break;
-    case WIN:
     case LOSE: {
-        char line[16];
+        char line[17];
 
-        ArcadeText(37, 8, screen == WIN ? "ESCAPED" : "GAME OVER", 1);
-        sprintf(line, "SCORE %u", Score());
-        ArcadeText(16, 26, line, 1);
-        sprintf(line, "BEST  %u", (unsigned int)best);
-        ArcadeText(16, 37, line, 1);
+        ArcadeText(37, 5, "GAME OVER", 1);
+        DrawProgress(17, 28);
+        sprintf(line, "BEST  %lu", (unsigned long)best);
+        ArcadeText(2, 39, line, 1);
         ArcadeText(6, 54, "5 RETRY  9 MENU", 1);
         break;
     }
@@ -415,5 +389,5 @@ void MazeRender(void)
 void MazeExit(void)
 {
     ArcadeBeep(0);
-    ArcadeIndicators(0, 0);
+    ArcadeSevenSegment(0U, 0U);
 }
