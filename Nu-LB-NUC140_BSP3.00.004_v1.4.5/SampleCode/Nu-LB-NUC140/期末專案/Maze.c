@@ -8,6 +8,7 @@
 #define NONE 255U
 #define START (WIDTH + 1U)
 #define STEPS_PER_SECOND (1000U / ARCADE_STEP_MS)
+#define MAZE_UNLIMITED_POWER 1
 
 typedef enum { CHOOSE, PLAY, PAUSE, LOSE } MazeScreen;
 
@@ -253,7 +254,7 @@ void MazeUpdate(uint16_t adc, uint8_t heldKey)
     if (screen != PLAY) return;
     viewRadius = adc < 1365U ? 1U : adc < 2730U ? 2U : 3U;
     --stepsLeft;
-    if (stepsLeft % STEPS_PER_SECOND == 0U) {
+    if (!MAZE_UNLIMITED_POWER && stepsLeft % STEPS_PER_SECOND == 0U) {
         drain = ViewRadius() == 3U ? 4U : ViewRadius();
         power = power > drain ? power - drain : 0U;
     }
