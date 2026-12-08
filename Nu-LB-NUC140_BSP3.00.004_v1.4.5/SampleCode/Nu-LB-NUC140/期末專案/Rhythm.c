@@ -2,9 +2,13 @@
 #include "Arcade.h"
 
 #define BARS 8U
-#define BAR_MS 2000U
-#define COUNT_IN_MS 2000U
-#define BEAT_MS 500U
+#define BEAT_MS 1000U
+#define BAR_MS (4U * BEAT_MS)
+#define COUNT_IN_MS BAR_MS
+#define LANE_COUNT 3U
+#define LANE_WIDTH 25U
+#define TRACK_LEFT 2U
+#define TRACK_RIGHT (TRACK_LEFT + LANE_COUNT * LANE_WIDTH)
 #define MAX_NOTES 48U
 #define INPUT_GRACE_MS 40U
 
@@ -30,10 +34,10 @@ static const Rules rules[] = {
     {"HARD",   6, 45,  80, 120, {0, 1, 2, 4, 5, 6}}
 };
 static const uint8_t lanes[BARS][6] = {
-    {0,1,2,3,1,0}, {1,3,2,0,2,1}, {2,1,3,0,1,2}, {3,2,1,0,2,3},
-    {0,2,1,3,2,0}, {2,0,3,1,0,2}, {1,2,0,3,1,2}, {3,1,2,0,3,0}
+    {0,1,2,1,2,0}, {1,2,0,2,1,0}, {2,1,0,1,0,2}, {0,2,1,0,2,1},
+    {1,0,2,0,1,2}, {2,0,1,2,0,1}, {0,1,2,1,0,2}, {2,1,0,2,1,0}
 };
-static const uint16_t leadMs[] = {1200, 900, 650};
+static const uint16_t leadMs[] = {2400, 1800, 1300};
 static const char *const speedNames[] = {"SLOW", "MID", "FAST"};
 static const char *const labels[] = {"", "PERFECT", "GREAT", "GOOD", "MISS"};
 static const uint16_t points[] = {0, 300, 200, 100, 0};
@@ -61,7 +65,7 @@ static void Start(void)
         for (index = 0; index < rule->count; ++index) {
             Note *note = &notes[noteCount++];
             note->lane = lanes[bar][index];
-            note->time = (uint16_t)(COUNT_IN_MS + bar * BAR_MS + rule->slots[index] * 250U);
+            note->time = (uint16_t)(COUNT_IN_MS + bar * BAR_MS + rule->slots[index] * (BEAT_MS / 2U));
             note->result = PENDING;
         }
     }
@@ -145,7 +149,7 @@ uint8_t RhythmKey(uint8_t key)
             screen = PAUSE;
             ArcadeLEDs(0);
             ArcadeBeep(0);
-        } else if (key >= 1U && key <= 4U && !waitRelease) {
+        } else if (key >= 1U && key <= LANE_COUNT && !waitRelease) {
             Strike(key - 1U);
         }
         break;
@@ -213,15 +217,15 @@ static void DrawPlay(void)
     uint32_t time = SongTime(ArcadeMillis());
     uint16_t lead = leadMs[speed];
 
-    for (i = 0; i < 4U; ++i) {
+    for (i = 0; i < LANE_COUNT; ++i) {
         char number[] = "1";
-        x = 2U + i * 19U;
+        x = TRACK_LEFT + i * LANE_WIDTH;
         for (y = 3U; y <= 53U; ++y) ArcadePixel(x, y, 1);
         number[0] += i;
-        ArcadeText(x + 7U, 56, number, 1);
+        ArcadeText(x + 10U, 56, number, 1);
     }
-    for (y = 3U; y <= 53U; ++y) ArcadePixel(78, y, 1);
-    for (x = 2U; x < 79U; ++x) ArcadePixel(x, 50, 1);
+    for (y = 3U; y <= 53U; ++y) ArcadePixel(TRACK_RIGHT, y, 1);
+    for (x = TRACK_LEFT; x <= TRACK_RIGHT; ++x) ArcadePixel(x, 50, 1);
 
     for (i = 0; i < noteCount; ++i) {
         const Note *note = &notes[i];
@@ -232,7 +236,7 @@ static void DrawPlay(void)
         row = 49 - (int)(delta * 45 / lead);
         for (y = 0; y < 3U; ++y) {
             if (row + y < 3 || row + y > 53) continue;
-            for (x = 0; x < 11U; ++x) ArcadePixel(6U + note->lane * 19U + x, (uint8_t)(row + y), 1);
+            for (x = 0; x < 11U; ++x) ArcadePixel(TRACK_LEFT + 7U + note->lane * LANE_WIDTH + x, (uint8_t)(row + y), 1);
         }
     }
 
@@ -252,7 +256,7 @@ void RhythmRender(void)
     switch (screen) {
     case CHOOSE:
         ArcadeText(46, 2, "RHYTHM", 1);
-        ArcadeText(7, 14, "1/2/3/4 HIT NOTES", 1);
+        ArcadeText(7, 14, "1/2/3 HIT NOTES", 1);
         ArcadeText(7, 26, "VR1 NOTE SPEED", 1);
         sprintf(line, "%s %s", rules[difficulty].name, speedNames[speed]);
         ArcadeText(7, 40, line, 1);

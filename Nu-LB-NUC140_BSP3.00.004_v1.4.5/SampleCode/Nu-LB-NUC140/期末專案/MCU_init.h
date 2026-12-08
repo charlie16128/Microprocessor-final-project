@@ -19,3 +19,6 @@
 #define PIN_SPI3_SCLK_PD9
 #define PIN_SPI3_MISO0_PD10
 #define PIN_SPI3_MOSI0_PD11
+
+// PB15 external interrupt for Breakout serve
+#define MCU_INTERFACE_INT1_PB15

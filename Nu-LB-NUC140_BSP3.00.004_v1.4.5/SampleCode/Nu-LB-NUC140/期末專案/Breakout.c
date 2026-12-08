@@ -13,7 +13,7 @@
 #define WALL_RIGHT 125
 #define WALL_TOP 10
 #define FLOOR_Y 62
-#define SPEED_LIMIT 144U
+#define SPEED_LIMIT 108U
 #define WIDE_STEPS (10000U / ARCADE_STEP_MS)
 
 typedef enum { CHOOSE, SERVE, PLAY, PAUSE, WON, LOST } Screen;
@@ -36,7 +36,7 @@ typedef struct {
 } Drop;
 
 static const Rules rules[] = {
-    {"EASY", 3, 32, 72}, {"NORMAL", 3, 26, 90}, {"HARD", 2, 22, 108}
+    {"EASY", 3, 32, 54}, {"NORMAL", 3, 26, 68}, {"HARD", 2, 22, 81}
 };
 /* A W or M cell has one hit point and drops the named power-up. */
 static const char layouts[3][ROWS][COLS + 1U] = {
@@ -125,9 +125,14 @@ static void Launch(void)
     ball->active = 1;
     ball->x = (paddleX + paddleWidth / 2U) * UNIT;
     ball->y = (PADDLE_Y - 2) * UNIT;
-    ball->speed = rules[difficulty].speed + (level - 1U) * 12U;
+    ball->speed = rules[difficulty].speed + (level - 1U) * 9U;
     SetDirection(ball, level == 2U ? -1 : 1);
     screen = PLAY;
+}
+
+void BreakoutServeButton(void)
+{
+    if (screen == SERVE) Launch();
 }
 
 void BreakoutInit(uint32_t seed)
@@ -153,8 +158,6 @@ uint8_t BreakoutKey(uint8_t key)
             previousScreen = screen;
             screen = PAUSE;
             ArcadeBeep(0);
-        } else if (key == 5U && screen == SERVE) {
-            Launch();
         } else if (key == 1U && screen == PLAY && rescueAvailable) {
             rescueAvailable = 0;
             rescueArmed = 1;
@@ -230,7 +233,7 @@ static void HitBrick(Ball *ball, uint8_t index)
     score += cell == '2' ? 200U : 100U;
     if (cell == 'W' || cell == 'M') DropItem(col, row, cell);
     if (ball->speed < SPEED_LIMIT) {
-        uint8_t speed = ball->speed + 2U;
+        uint8_t speed = ball->speed + 1U;
         if (speed > SPEED_LIMIT) speed = SPEED_LIMIT;
         ball->vx = (int16_t)((int32_t)ball->vx * speed / ball->speed);
         ball->vy = (int16_t)((int32_t)ball->vy * speed / ball->speed);
@@ -428,7 +431,7 @@ static void DrawPlay(void)
     }
     if (screen == SERVE) {
         DrawBall(paddleX + paddleWidth / 2U, PADDLE_Y - 2U);
-        ArcadeText(40, 43, "5 SERVE", 1);
+        ArcadeText(34, 43, "PB15 SERVE", 1);
     }
     for (i = 0; i < BALLS; ++i) {
         if (balls[i].active) DrawBall((uint8_t)(balls[i].x / UNIT), (uint8_t)(balls[i].y / UNIT));
@@ -453,7 +456,7 @@ void BreakoutRender(void)
     case CHOOSE:
         ArcadeText(25, 2, "BRICK BREAKER", 1);
         ArcadeText(4, 14, "VR1 MOVE PADDLE", 1);
-        ArcadeText(4, 26, "5 SERVE  1 SAVE", 1);
+        ArcadeText(4, 26, "PB15 SERVE  1 SAVE", 1);
         ArcadeText(45, 41, rules[difficulty].name, 1);
         ArcadeText(2, 56, "2/8  5 START  9 BACK", 1);
         break;

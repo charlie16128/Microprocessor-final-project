@@ -10,6 +10,7 @@
 
 #define KEY_SAMPLE_MS 10U
 #define KEY_STABLE_READS 3U
+#define SERVE_DEBOUNCE_MS 40U
 
 enum {
     KEY_UP = 2, KEY_LEFT = 4, KEY_SELECT = 5,
@@ -33,6 +34,7 @@ static const GameCard games[] = {
 
 static uint8_t frame[LCD_Xmax * (LCD_Ymax / 8)];
 static volatile uint32_t systemMs;
+static volatile uint32_t serveButtonEvents;
 static uint32_t keyCandidateSince;
 static uint8_t chunkedDisplay;
 static uint8_t nextDisplayColumn = LCD_Xmax;
@@ -83,6 +85,20 @@ void ArcadeSevenSegment(uint16_t value, uint8_t enabled)
     }
     segmentDigits = packed;
     segmentEnabled = enabled;
+}
+
+void EINT1_IRQHandler(void)
+{
+    static uint32_t lastPressMs = 0U - SERVE_DEBOUNCE_MS;
+    uint32_t now = systemMs;
+
+    if (GPIO_GET_INT_FLAG(PB, BIT15)) {
+        GPIO_CLR_INT_FLAG(PB, BIT15);
+        if (now - lastPressMs >= SERVE_DEBOUNCE_MS) {
+            lastPressMs = now;
+            ++serveButtonEvents;
+        }
+    }
 }
 
 void ADC_IRQHandler(void)
@@ -244,6 +260,13 @@ static void InitGameHardware(void)
     OpenSevenSegment();
     ArcadeIndicators(0, 0);
 
+    PB15 = 1;
+    GPIO_SetMode(PB, BIT15, GPIO_MODE_QUASI);
+    GPIO_CLR_INT_FLAG(PB, BIT15);
+    NVIC_ClearPendingIRQ(EINT1_IRQn);
+    GPIO_EnableEINT1(PB, 15, GPIO_INT_FALLING);
+    NVIC_EnableIRQ(EINT1_IRQn);
+
     ADC_Open(ADC, ADC_INPUT_MODE, ADC_OPERATION_MODE, ADC_CHANNEL_MASK);
     ADC_POWER_ON(ADC);
     ADC_CLR_INT_FLAG(ADC, ADC_ADF_INT);
@@ -275,6 +298,7 @@ static const Game playableGames[] = {
 
 int32_t main(void)
 {
+    uint32_t seenServeButtonEvents = 0;
     uint32_t lastSample = 0;
     uint32_t lastFrame = 0;
     uint32_t lastStep = 0;
@@ -296,6 +320,12 @@ int32_t main(void)
 
     for (;;) {
         uint32_t now = systemMs;
+        uint32_t buttonEvents = serveButtonEvents;
+
+        if (buttonEvents != seenServeButtonEvents) {
+            seenServeButtonEvents = buttonEvents;
+            if (active && active->init == BreakoutInit) BreakoutServeButton();
+        }
 
         if (now - lastSample >= KEY_SAMPLE_MS) {
             uint8_t key = ScanKey();
