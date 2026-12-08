@@ -10,11 +10,10 @@
 
 #define KEY_SAMPLE_MS 10U
 #define KEY_STABLE_READS 3U
-#define CARDS_PER_PAGE 4U
 
 enum {
     KEY_UP = 2, KEY_LEFT = 4, KEY_SELECT = 5,
-    KEY_RIGHT = 6, KEY_DOWN = 8, KEY_PAGE = 9
+    KEY_RIGHT = 6, KEY_DOWN = 8
 };
 
 typedef struct {
@@ -24,16 +23,13 @@ typedef struct {
 } GameCard;
 
 static const GameCard games[] = {
-    {"SPACE", "SHOOTER", {0x20,0x38,0x1C,0x0F,0x0F,0x1C,0x38,0x20}},
     {"RACING", "", {0x55,0x1C,0x1C,0x55,0x70,0x70,0x55,0x00}},
     {"BRICK", "BREAKER", {0x03,0x03,0x0B,0x0B,0x81,0x81,0x83,0x03}},
     {"MAZE", "", {0x7F,0x01,0x7D,0x45,0x5D,0x11,0x7F,0x00}},
     {"RHYTHM", "", {0x60,0x60,0x3F,0x03,0x03,0x63,0x63,0x3F}},
-    {"PINBALL", "", {0x7E,0x81,0x91,0xA9,0x91,0x81,0x7E,0x00}}
 };
 
 #define GAME_COUNT (sizeof(games) / sizeof(games[0]))
-#define PAGE_COUNT ((GAME_COUNT + CARDS_PER_PAGE - 1U) / CARDS_PER_PAGE)
 
 static uint8_t frame[LCD_Xmax * (LCD_Ymax / 8)];
 static volatile uint32_t systemMs;
@@ -157,36 +153,30 @@ static void DrawCard(uint8_t slot, const GameCard *game, uint8_t selected)
     ArcadeText(x + 15U, y + 10U, game->line2, !selected);
 }
 
-static void DrawMenu(uint8_t page, uint8_t selected, uint8_t showStatus)
+static void DrawMenu(uint8_t selected, uint8_t showStatus)
 {
     uint8_t slot;
     uint8_t x;
-    char pageLabel[] = "1/2";
 
     ArcadeClear();
     ArcadeText(31U, 4U, "MINI ARCADE", 1U);
-    pageLabel[0] += page;
-    ArcadeText(106U, 4U, pageLabel, 1U);
     for (x = 3U; x < 125U; ++x) {
         ArcadePixel(x, 12U, 1U);
     }
 
-    for (slot = 0; slot < CARDS_PER_PAGE; ++slot) {
-        uint8_t game = page * CARDS_PER_PAGE + slot;
-        if (game < GAME_COUNT) {
-            DrawCard(slot, &games[game], slot == selected);
-        }
+    for (slot = 0; slot < GAME_COUNT; ++slot) {
+        DrawCard(slot, &games[slot], slot == selected);
     }
 
     if (showStatus) {
         ArcadeText(31U, 57U, "COMING SOON", 1U);
     } else {
-        ArcadeText(4U, 57U, "2468 MOVE 5 OK 9 PG", 1U);
+        ArcadeText(13U, 57U, "2/4/6/8 MOVE 5 OK", 1U);
     }
     ArcadePresent();
 }
 
-static void HandleMenuKey(uint8_t key, uint8_t *page, uint8_t *selected)
+static void HandleMenuKey(uint8_t key, uint8_t *selected)
 {
     uint8_t next = *selected;
 
@@ -204,20 +194,14 @@ static void HandleMenuKey(uint8_t key, uint8_t *page, uint8_t *selected)
         if (next < 2U) next += 2U;
         break;
     case KEY_SELECT:
-        DrawMenu(*page, *selected, 1U);
+        DrawMenu(*selected, 1U);
         return;
-    case KEY_PAGE:
-        *page = (*page + 1U) % PAGE_COUNT;
-        next = 0U;
-        break;
     default:
         return;
     }
 
-    if (*page * CARDS_PER_PAGE + next < GAME_COUNT) {
-        *selected = next;
-    }
-    DrawMenu(*page, *selected, 0U);
+    *selected = next;
+    DrawMenu(*selected, 0U);
 }
 
 static void InitRaceHardware(void)
@@ -242,7 +226,6 @@ int32_t main(void)
     uint32_t lastFrame = 0;
     uint32_t lastStep = 0;
     uint16_t throttle = 0;
-    uint8_t page = 0;
     uint8_t selected = 0;
     uint8_t candidate = 0;
     uint8_t stableKey = 0;
@@ -253,7 +236,7 @@ int32_t main(void)
     init_LCD();
     OpenKeyPad();
     InitRaceHardware();
-    DrawMenu(page, selected, 0U);
+    DrawMenu(selected, 0U);
 
     SystemCoreClockUpdate();
     SysTick_Config(SystemCoreClock / 1000U);
@@ -280,16 +263,16 @@ int32_t main(void)
                         RacingRender();
                     } else {
                         RacingExit();
-                        DrawMenu(page, selected, 0U);
+                        DrawMenu(selected, 0U);
                     }
                     lastFrame = now;
-                } else if (!racing && key == KEY_SELECT && page == 0U && selected == 1U) {
+                } else if (!racing && key == KEY_SELECT && selected == 0U) {
                     RacingInit(now);
                     racing = 1;
                     RacingRender();
                     lastFrame = now;
                 } else if (!racing) {
-                    HandleMenuKey(key, &page, &selected);
+                    HandleMenuKey(key, &selected);
                 }
             }
         }
