@@ -9,7 +9,11 @@
 #define LANE_WIDTH 25U
 #define TRACK_LEFT 2U
 #define TRACK_RIGHT (TRACK_LEFT + LANE_COUNT * LANE_WIDTH)
-#define MAX_NOTES 48U
+#define NOTES_PER_BAR 4U
+#define MAX_NOTES (BARS * NOTES_PER_BAR)
+#define PERFECT_MS 55U
+#define GREAT_MS 95U
+#define GOOD_MS 145U
 #define INPUT_GRACE_MS 40U
 
 typedef enum { CHOOSE, PLAY, PAUSE, RESULT } Screen;
@@ -17,9 +21,7 @@ typedef enum { PENDING, PERFECT, GREAT, GOOD, MISS } Judgment;
 
 typedef struct {
     const char *name;
-    uint8_t count;
-    uint8_t perfect, great, good;
-    uint8_t slots[6];
+    uint16_t leadMs;
 } Rules;
 
 typedef struct {
@@ -29,16 +31,12 @@ typedef struct {
 } Note;
 
 static const Rules rules[] = {
-    {"easy",   2, 70, 120, 180, {0, 4}},
-    {"normal", 4, 55,  95, 145, {0, 2, 4, 6}},
-    {"hard",   6, 45,  80, 120, {0, 1, 2, 4, 5, 6}}
+    {"easy", 2400U}, {"normal", 1800U}, {"hard", 1300U}
 };
-static const uint8_t lanes[BARS][6] = {
-    {0,1,2,1,2,0}, {1,2,0,2,1,0}, {2,1,0,1,0,2}, {0,2,1,0,2,1},
-    {1,0,2,0,1,2}, {2,0,1,2,0,1}, {0,1,2,1,0,2}, {2,1,0,2,1,0}
+static const uint8_t lanes[BARS][NOTES_PER_BAR] = {
+    {0,1,2,1}, {1,2,0,2}, {2,1,0,1}, {0,2,1,0},
+    {1,0,2,0}, {2,0,1,2}, {0,1,2,1}, {2,1,0,2}
 };
-static const uint16_t leadMs[] = {2400, 1800, 1300};
-static const char *const speedNames[] = {"SLOW", "MID", "FAST"};
 static const char *const labels[] = {"", "PERFECT", "GREAT", "GOOD", "MISS"};
 static const uint16_t points[] = {0, 300, 200, 100, 0};
 static uint16_t best[3];
@@ -47,7 +45,7 @@ static Screen screen;
 static Judgment feedback;
 static uint32_t songStart, pausedAt, feedbackAt;
 static uint16_t score, nextBeat;
-static uint8_t difficulty, speed, noteCount, resolved, combo, maxCombo, waitRelease;
+static uint8_t difficulty, noteCount, resolved, combo, maxCombo, waitRelease;
 
 /* 取得譜面經過的毫秒數，暫停時以暫停瞬間為準。 */
 static uint32_t SongTime(uint32_t now)
@@ -55,19 +53,18 @@ static uint32_t SongTime(uint32_t now)
     return (screen == PAUSE ? pausedAt : now) - songStart;
 }
 
-/* 依難度建立譜面，重設分數、Combo 與判定狀態後開始。 */
+/* 建立共用的 32 音符譜面，重設分數、Combo 與判定狀態後開始。 */
 static void Start(void)
 {
-    const Rules *rule = &rules[difficulty];
     uint8_t bar;
 
     noteCount = 0;
     for (bar = 0; bar < BARS; ++bar) {
         uint8_t index;
-        for (index = 0; index < rule->count; ++index) {
+        for (index = 0; index < NOTES_PER_BAR; ++index) {
             Note *note = &notes[noteCount++];
             note->lane = lanes[bar][index];
-            note->time = (uint16_t)(COUNT_IN_MS + bar * BAR_MS + rule->slots[index] * (BEAT_MS / 2U));
+            note->time = (uint16_t)(COUNT_IN_MS + bar * BAR_MS + index * BEAT_MS);
             note->result = PENDING;
         }
     }
@@ -83,12 +80,11 @@ static void Start(void)
     ArcadeSevenSegment(0, 1);
 }
 
-/* 設定預設難度與下落速度，進入節奏遊戲準備畫面。 */
+/* 設定預設難度及其對應下落速度，進入節奏遊戲準備畫面。 */
 void RhythmInit(uint32_t seed)
 {
     (void)seed;
     difficulty = 1;
-    speed = 1;
     screen = CHOOSE;
 }
 
@@ -104,10 +100,9 @@ static void ShowJudgment(Judgment result, uint32_t now)
 /* 依按鍵時間尋找該軌最近音符，計算判定、分數與 Combo。 */
 static void Strike(uint8_t lane)
 {
-    const Rules *rule = &rules[difficulty];
     uint32_t now = ArcadeMillis();
     int32_t when = (int32_t)SongTime(ArcadeKeyMillis());
-    uint16_t closest = rule->good + 1U;
+    uint16_t closest = GOOD_MS + 1U;
     Note *matched = 0;
     uint8_t index;
     Judgment result;
@@ -129,7 +124,7 @@ static void Strike(uint8_t lane)
         return;
     }
 
-    result = closest <= rule->perfect ? PERFECT : closest <= rule->great ? GREAT : GOOD;
+    result = closest <= PERFECT_MS ? PERFECT : closest <= GREAT_MS ? GREAT : GOOD;
     matched->result = result;
     ++resolved;
     ++combo;
@@ -178,16 +173,14 @@ uint8_t RhythmKey(uint8_t key)
     return 1;
 }
 
-/* 更新準備速度、音符逾期判定、節拍、回饋及譜面結算。 */
+/* 更新音符逾期判定、節拍、回饋及譜面結算。 */
 void RhythmUpdate(uint16_t adc, uint8_t heldKey)
 {
     uint32_t now = ArcadeMillis();
     uint32_t time = SongTime(now);
     uint8_t index;
 
-    if (screen == CHOOSE) {
-        speed = adc < 1365U ? 0U : adc < 2730U ? 1U : 2U;
-    }
+    (void)adc;
     if ((screen == PLAY || screen == RESULT) && feedback != PENDING && now - feedbackAt >= 250U) {
         feedback = PENDING;
         ArcadeLEDs(0);
@@ -198,7 +191,7 @@ void RhythmUpdate(uint16_t adc, uint8_t heldKey)
     for (index = 0; index < noteCount; ++index) {
         Note *note = &notes[index];
         /* Give a debouncing candidate time to reach Strike with its original timestamp. */
-        if (note->result == PENDING && time > note->time + rules[difficulty].good + INPUT_GRACE_MS) {
+        if (note->result == PENDING && time > note->time + GOOD_MS + INPUT_GRACE_MS) {
             note->result = MISS;
             ++resolved;
             combo = 0;
@@ -223,7 +216,7 @@ static void DrawPlay(void)
     uint8_t y;
     char line[12];
     uint32_t time = SongTime(ArcadeMillis());
-    uint16_t lead = leadMs[speed];
+    uint16_t lead = rules[difficulty].leadMs;
 
     for (i = 0; i < LANE_COUNT; ++i) {
         char number[] = "1";
@@ -240,7 +233,7 @@ static void DrawPlay(void)
         int32_t delta = (int32_t)note->time - (int32_t)time;
         int row;
 
-        if (note->result != PENDING || delta > lead || delta < -(int32_t)rules[difficulty].good) continue;
+        if (note->result != PENDING || delta > lead || delta < -(int32_t)GOOD_MS) continue;
         row = 49 - (int)(delta * 45 / lead);
         for (y = 0; y < 3U; ++y) {
             if (row + y < 3 || row + y > 53) continue;
@@ -269,8 +262,7 @@ void RhythmRender(void)
         ArcadeText(46, 0, "RHYTHM", 1);
         sprintf(difficultyLine, "Difficult : %s", rules[difficulty].name);
         ArcadeText(2, 24, difficultyLine, 1);
-        sprintf(line, "123 HIT VR1 %s", speedNames[speed]);
-        ArcadeText(2, 36, line, 1);
+        ArcadeText(2, 36, "1/2/3 HIT NOTES", 1);
         ArcadeText(2, 46, "2/8 DIFFICULTY", 1);
         ArcadeText(2, 56, "5/PB15 START 9 BACK", 1);
         break;
