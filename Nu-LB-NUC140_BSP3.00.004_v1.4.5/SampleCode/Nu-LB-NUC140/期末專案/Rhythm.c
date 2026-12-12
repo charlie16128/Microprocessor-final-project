@@ -29,9 +29,9 @@ typedef struct {
 } Note;
 
 static const Rules rules[] = {
-    {"EASY",   2, 70, 120, 180, {0, 4}},
-    {"NORMAL", 4, 55,  95, 145, {0, 2, 4, 6}},
-    {"HARD",   6, 45,  80, 120, {0, 1, 2, 4, 5, 6}}
+    {"easy",   2, 70, 120, 180, {0, 4}},
+    {"normal", 4, 55,  95, 145, {0, 2, 4, 6}},
+    {"hard",   6, 45,  80, 120, {0, 1, 2, 4, 5, 6}}
 };
 static const uint8_t lanes[BARS][6] = {
     {0,1,2,1,2,0}, {1,2,0,2,1,0}, {2,1,0,1,0,2}, {0,2,1,0,2,1},
@@ -263,14 +263,18 @@ void RhythmRender(void)
 
     ArcadeClear();
     switch (screen) {
-    case CHOOSE:
-        ArcadeText(46, 2, "RHYTHM", 1);
-        ArcadeText(7, 14, "1/2/3 HIT NOTES", 1);
-        ArcadeText(7, 26, "VR1 NOTE SPEED", 1);
-        sprintf(line, "%s %s", rules[difficulty].name, speedNames[speed]);
-        ArcadeText(7, 40, line, 1);
-        ArcadeText(2, 56, "2/8 5/PB15 GO 9 BACK", 1);
+    case CHOOSE: {
+        char difficultyLine[20];
+
+        ArcadeText(46, 0, "RHYTHM", 1);
+        sprintf(difficultyLine, "Difficult : %s", rules[difficulty].name);
+        ArcadeText(2, 24, difficultyLine, 1);
+        sprintf(line, "123 HIT VR1 %s", speedNames[speed]);
+        ArcadeText(2, 36, line, 1);
+        ArcadeText(2, 46, "2/8 DIFFICULTY", 1);
+        ArcadeText(2, 56, "5/PB15 START 9 BACK", 1);
         break;
+    }
     case PLAY:
         DrawPlay();
         break;

@@ -1163,41 +1163,72 @@ typedef unsigned     long long uintmax_t;
 
 
 
+ 
 void ArcadeClear(void);
+ 
 void ArcadePixel(uint8_t x, uint8_t y, uint8_t on);
+ 
 void ArcadeText(uint8_t x, uint8_t y, const char *text, uint8_t on);
+ 
 void ArcadePresent(void);
+ 
 void ArcadeIndicators(uint8_t lives, uint16_t value);
+ 
 void ArcadeSevenSegment(uint16_t value, uint8_t enabled);
+ 
 void ArcadeBeep(uint16_t durationMs);
 
+ 
 void RacingInit(uint32_t seed);
+ 
 uint8_t RacingKey(uint8_t key);
-void RacingUpdate(uint16_t adc, uint8_t brake);
+ 
+void RacingUpdate(uint16_t adc, uint8_t heldKey);
+ 
 void RacingRender(void);
+ 
 void RacingExit(void);
 
+ 
 void MazeInit(uint32_t seed);
+ 
 uint8_t MazeKey(uint8_t key);
+ 
 void MazeUpdate(uint16_t adc, uint8_t heldKey);
+ 
 void MazeRender(void);
+ 
 void MazeExit(void);
 
+ 
 uint32_t ArcadeMillis(void);
+ 
 uint32_t ArcadeKeyMillis(void);
+ 
 void ArcadeLEDs(uint8_t mask);
 
+ 
 void BreakoutInit(uint32_t seed);
+ 
 uint8_t BreakoutKey(uint8_t key);
+ 
 void BreakoutConfirmButton(void);
+ 
 void BreakoutUpdate(uint16_t adc, uint8_t heldKey);
+ 
 void BreakoutRender(void);
+ 
 void BreakoutExit(void);
 
+ 
 void RhythmInit(uint32_t seed);
+ 
 uint8_t RhythmKey(uint8_t key);
+ 
 void RhythmUpdate(uint16_t adc, uint8_t heldKey);
+ 
 void RhythmRender(void);
+ 
 void RhythmExit(void);
 
 #line 3 "..\\Rhythm.c"
@@ -1221,9 +1252,9 @@ typedef struct {
 } Note;
 
 static const Rules rules[] = {
-    {"EASY",   2, 70, 120, 180, {0, 4}},
-    {"NORMAL", 4, 55,  95, 145, {0, 2, 4, 6}},
-    {"HARD",   6, 45,  80, 120, {0, 1, 2, 4, 5, 6}}
+    {"easy",   2, 70, 120, 180, {0, 4}},
+    {"normal", 4, 55,  95, 145, {0, 2, 4, 6}},
+    {"hard",   6, 45,  80, 120, {0, 1, 2, 4, 5, 6}}
 };
 static const uint8_t lanes[8U][6] = {
     {0,1,2,1,2,0}, {1,2,0,2,1,0}, {2,1,0,1,0,2}, {0,2,1,0,2,1},
@@ -1241,11 +1272,13 @@ static uint32_t songStart, pausedAt, feedbackAt;
 static uint16_t score, nextBeat;
 static uint8_t difficulty, speed, noteCount, resolved, combo, maxCombo, waitRelease;
 
+ 
 static uint32_t SongTime(uint32_t now)
 {
     return (screen == PAUSE ? pausedAt : now) - songStart;
 }
 
+ 
 static void Start(void)
 {
     const Rules *rule = &rules[difficulty];
@@ -1273,6 +1306,7 @@ static void Start(void)
     ArcadeSevenSegment(0, 1);
 }
 
+ 
 void RhythmInit(uint32_t seed)
 {
     (void)seed;
@@ -1281,6 +1315,7 @@ void RhythmInit(uint32_t seed)
     screen = CHOOSE;
 }
 
+ 
 static void ShowJudgment(Judgment result, uint32_t now)
 {
     feedback = result;
@@ -1289,6 +1324,7 @@ static void ShowJudgment(Judgment result, uint32_t now)
     ArcadeBeep(result == MISS ? 55U : result == PERFECT ? 40U : 23U);
 }
 
+ 
 static void Strike(uint8_t lane)
 {
     const Rules *rule = &rules[difficulty];
@@ -1326,6 +1362,7 @@ static void Strike(uint8_t lane)
     ShowJudgment(result, now);
 }
 
+ 
 uint8_t RhythmKey(uint8_t key)
 {
     switch (screen) {
@@ -1364,6 +1401,7 @@ uint8_t RhythmKey(uint8_t key)
     return 1;
 }
 
+ 
 void RhythmUpdate(uint16_t adc, uint8_t heldKey)
 {
     uint32_t now = ArcadeMillis();
@@ -1400,6 +1438,7 @@ void RhythmUpdate(uint16_t adc, uint8_t heldKey)
     }
 }
 
+ 
 static void DrawPlay(void)
 {
     uint8_t i;
@@ -1440,20 +1479,25 @@ static void DrawPlay(void)
     ArcadeText(83, 48, line, 1);
 }
 
+ 
 void RhythmRender(void)
 {
     char line[20];
 
     ArcadeClear();
     switch (screen) {
-    case CHOOSE:
-        ArcadeText(46, 2, "RHYTHM", 1);
-        ArcadeText(7, 14, "1/2/3 HIT NOTES", 1);
-        ArcadeText(7, 26, "VR1 NOTE SPEED", 1);
-        sprintf(line, "%s %s", rules[difficulty].name, speedNames[speed]);
-        ArcadeText(7, 40, line, 1);
-        ArcadeText(2, 56, "2/8 5/PB15 GO 9 BACK", 1);
+    case CHOOSE: {
+        char difficultyLine[20];
+
+        ArcadeText(46, 0, "RHYTHM", 1);
+        sprintf(difficultyLine, "Difficult : %s", rules[difficulty].name);
+        ArcadeText(2, 24, difficultyLine, 1);
+        sprintf(line, "123 HIT VR1 %s", speedNames[speed]);
+        ArcadeText(2, 36, line, 1);
+        ArcadeText(2, 46, "2/8 DIFFICULTY", 1);
+        ArcadeText(2, 56, "5/PB15 START 9 BACK", 1);
         break;
+    }
     case PLAY:
         DrawPlay();
         break;
@@ -1478,6 +1522,7 @@ void RhythmRender(void)
     ArcadePresent();
 }
 
+ 
 void RhythmExit(void)
 {
     ArcadeLEDs(0);

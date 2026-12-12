@@ -18,7 +18,7 @@ typedef struct {
 } MazeRules;
 
 static const MazeRules rules[] = {
-    {"EASY", 300}, {"NORMAL", 180}, {"HARD", 120}
+    {"easy", 300}, {"normal", 180}, {"hard", 120}
 };
 static const int8_t offsets[] = {-(int)WIDTH, -1, 1, WIDTH};
 static const uint8_t directionKeys[] = {2, 4, 6, 8};
@@ -376,14 +376,17 @@ void MazeRender(void)
 {
     ArcadeClear();
     switch (screen) {
-    case CHOOSE:
+    case CHOOSE: {
+        char difficultyLine[20];
+
         ArcadeText(31, 0, "MAZE ESCAPE", 1);
-        ArcadeText(34, 10, "DIFFICULTY", 1);
-        ArcadeText(2, 22, "2/4/6/8 MOVE", 1);
-        ArcadeText(2, 32, "VR1 VIEW  AUTO KEY", 1);
-        ArcadeText(46, 43, rules[difficulty].name, 1);
-        ArcadeText(2, 56, "2/8 5/PB15 GO 9 BACK", 1);
+        sprintf(difficultyLine, "Difficult : %s", rules[difficulty].name);
+        ArcadeText(2, 24, difficultyLine, 1);
+        ArcadeText(2, 36, "2468 MOVE VR1 VIEW", 1);
+        ArcadeText(2, 46, "2/8 DIFFICULTY", 1);
+        ArcadeText(2, 56, "5/PB15 START 9 BACK", 1);
         break;
+    }
     case PLAY:
         DrawMaze();
         DrawProgress(49, 57);

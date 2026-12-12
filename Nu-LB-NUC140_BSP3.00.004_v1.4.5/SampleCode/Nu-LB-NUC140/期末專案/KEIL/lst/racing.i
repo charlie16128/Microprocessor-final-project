@@ -1586,84 +1586,121 @@ typedef unsigned     long long uintmax_t;
 
 
 
+ 
 void ArcadeClear(void);
+ 
 void ArcadePixel(uint8_t x, uint8_t y, uint8_t on);
+ 
 void ArcadeText(uint8_t x, uint8_t y, const char *text, uint8_t on);
+ 
 void ArcadePresent(void);
+ 
 void ArcadeIndicators(uint8_t lives, uint16_t value);
+ 
 void ArcadeSevenSegment(uint16_t value, uint8_t enabled);
+ 
 void ArcadeBeep(uint16_t durationMs);
 
+ 
 void RacingInit(uint32_t seed);
+ 
 uint8_t RacingKey(uint8_t key);
-void RacingUpdate(uint16_t adc, uint8_t brake);
+ 
+void RacingUpdate(uint16_t adc, uint8_t heldKey);
+ 
 void RacingRender(void);
+ 
 void RacingExit(void);
 
+ 
 void MazeInit(uint32_t seed);
+ 
 uint8_t MazeKey(uint8_t key);
+ 
 void MazeUpdate(uint16_t adc, uint8_t heldKey);
+ 
 void MazeRender(void);
+ 
 void MazeExit(void);
 
+ 
 uint32_t ArcadeMillis(void);
+ 
 uint32_t ArcadeKeyMillis(void);
+ 
 void ArcadeLEDs(uint8_t mask);
 
+ 
 void BreakoutInit(uint32_t seed);
+ 
 uint8_t BreakoutKey(uint8_t key);
+ 
 void BreakoutConfirmButton(void);
+ 
 void BreakoutUpdate(uint16_t adc, uint8_t heldKey);
+ 
 void BreakoutRender(void);
+ 
 void BreakoutExit(void);
 
+ 
 void RhythmInit(uint32_t seed);
+ 
 uint8_t RhythmKey(uint8_t key);
+ 
 void RhythmUpdate(uint16_t adc, uint8_t heldKey);
+ 
 void RhythmRender(void);
+ 
 void RhythmExit(void);
 
 #line 4 "..\\Racing.c"
 
 #line 11 "..\\Racing.c"
+ 
 
-typedef enum { CHOOSE, RUNNING, PAUSED, WON, LOST } RaceScreen;
+
+
+
+typedef enum { CHOOSE, RUNNING, PAUSED, LOST } RaceScreen;
 
 typedef struct {
-    uint16_t goal;
     uint8_t minGap;
     uint8_t maxGap;
+    uint8_t initialSpeed;
+    uint8_t accelerationPercent;
     const char *name;
 } Difficulty;
 
 typedef struct {
-    uint32_t encounterMm;
+    int32_t aheadMm;
     uint8_t lanes;
     uint8_t barrierLane;
 } Traffic;
 
+typedef struct {
+    int32_t aheadMm;
+    uint8_t lane;
+    uint8_t active;
+} ShieldPickup;
+
 static const Difficulty difficulties[] = {
-    {600U, 65U, 90U, "EASY"},
-    {900U, 50U, 70U, "NORMAL"},
-    {1200U, 40U, 60U, "HARD"}
+    {65U, 90U, 40U, 5U, "easy"},
+    {50U, 70U, 50U, 10U, "normal"},
+    {40U, 60U, 60U, 15U, "hard"}
 };
 static const uint8_t laneY[] = {20U, 37U, 54U};
 static const uint8_t car[] = {0x38, 0x7C, 0xFE, 0x7F, 0x63, 0x63, 0x63,
                               0x63, 0x63, 0x63, 0x7F, 0xFE, 0x7C, 0x38};
 static RaceScreen screen;
 static Traffic traffic[8U];
-static uint32_t randomState;
-static uint32_t distanceMm;
-static uint32_t nextSpawnMm;
-static uint16_t speed;
-static uint16_t bestScore;
-static uint8_t difficulty;
-static uint8_t lives;
-static uint8_t nitro;
-static uint8_t lane;
-static uint8_t boost;
-static uint8_t invulnerable;
+static ShieldPickup pickup;
+static uint32_t randomState, distanceMeters, bestScore, speedCenti;
+static uint32_t spawnRemainingMm;
+static uint16_t meterRemainder, travelRemainder, speedTicks, shieldTicks;
+static uint8_t roadPhase, difficulty, lives, shields, lane, invulnerable;
 
+ 
 static uint32_t NextRandom(void)
 {
     randomState ^= randomState << 13;
@@ -1672,34 +1709,43 @@ static uint32_t NextRandom(void)
     return randomState;
 }
 
-static unsigned int Score(void)
+ 
+static void ShowIndicators(void)
 {
-    return (unsigned int)(distanceMm / 1000U) +
-           (screen == WON ? (unsigned int)lives * 100U : 0U);
+    ArcadeLEDs((uint8_t)((1U << shields) - 1U));
+    ArcadeSevenSegment((uint16_t)(speedCenti / 100U), 1);
 }
 
+ 
 static void StartRace(void)
 {
     memset(traffic, 0, sizeof(traffic));
-    distanceMm = 0;
-    nextSpawnMm = 4000U;
-    speed = 0;
+    memset(&pickup, 0, sizeof(pickup));
+    distanceMeters = 0;
+    meterRemainder = travelRemainder = 0;
+    speedTicks = shieldTicks = 0;
+    roadPhase = 0;
+    spawnRemainingMm = 4000U;
+    speedCenti = (uint32_t)difficulties[difficulty].initialSpeed * 100U;
     lives = 3;
-    nitro = 3;
+    shields = 0;
     lane = 1;
-    boost = 0;
     invulnerable = 0;
     screen = RUNNING;
-    ArcadeIndicators(lives, speed);
+    ArcadeBeep(0);
+    ShowIndicators();
 }
 
+ 
 void RacingInit(uint32_t seed)
 {
     randomState = seed ? seed : 1U;
     difficulty = 1;
     screen = CHOOSE;
+    ArcadeLEDs(0);
 }
 
+ 
 uint8_t RacingKey(uint8_t key)
 {
     switch (screen) {
@@ -1713,10 +1759,6 @@ uint8_t RacingKey(uint8_t key)
         if (key == 9U) {
             screen = PAUSED;
             ArcadeBeep(0);
-        } else if (key == 1U && nitro > 0U && boost == 0U) {
-            --nitro;
-            boost = (1000U / 20U);
-            ArcadeBeep(65);
         }
         break;
     case PAUSED:
@@ -1724,7 +1766,6 @@ uint8_t RacingKey(uint8_t key)
         if (key == 5U) screen = RUNNING;
         if (key == 1U) StartRace();
         break;
-    case WON:
     case LOST:
         if (key == 9U) return 0U;
         if (key == 5U) StartRace();
@@ -1733,108 +1774,158 @@ uint8_t RacingKey(uint8_t key)
     return 1U;
 }
 
-static void SpawnTraffic(void)
+ 
+static void SpawnTraffic(uint32_t stepMm)
 {
     const Difficulty *rules = &difficulties[difficulty];
     uint8_t index;
+    uint32_t gapMm;
 
     for (index = 0; index < 8U; ++index) {
         Traffic *batch = &traffic[index];
         uint8_t first;
-
         if (batch->lanes != 0U) continue;
-
         first = (uint8_t)(NextRandom() % 3U);
         batch->lanes = (uint8_t)(1U << first);
         batch->barrierLane = 3U;
-        if ((NextRandom() % 3U) <= difficulty) {
+        if (NextRandom() % 3U <= difficulty) {
             uint8_t second = (uint8_t)((first + 1U + NextRandom() % 2U) % 3U);
             batch->lanes |= (uint8_t)(1U << second);
             batch->barrierLane = second;
         }
-        batch->encounterMm = distanceMm + 55000U;
+        if (pickup.active && pickup.aheadMm > 55000L - 7000L) {
+            batch->lanes &= (uint8_t)~(1U << pickup.lane);
+        }
+        batch->aheadMm = 55000L;
         break;
     }
 
+    gapMm = 1000U * (rules->minGap + NextRandom() % (rules->maxGap - rules->minGap + 1U));
      
-    nextSpawnMm = distanceMm +
-        1000U * (rules->minGap + NextRandom() % (rules->maxGap - rules->minGap + 1U));
+    spawnRemainingMm = gapMm > stepMm * 30U ? gapMm : stepMm * 30U;
 }
 
-static int TrafficX(const Traffic *batch)
+ 
+static void SpawnShield(void)
 {
-    return 12 + ((int32_t)batch->encounterMm - (int32_t)distanceMm) / 500;
+    uint8_t blocked = 0;
+    uint8_t index;
+    uint8_t choice = (uint8_t)(NextRandom() % 3U);
+
+    for (index = 0; index < 8U; ++index) {
+        if (traffic[index].aheadMm > 55000L - 7000L) {
+            blocked |= traffic[index].lanes;
+        }
+    }
+    for (index = 0; index < 3U; ++index) {
+        uint8_t candidate = (choice + index) % 3U;
+        if (!(blocked & (1U << candidate))) {
+            pickup.active = 1;
+            pickup.lane = candidate;
+            pickup.aheadMm = 55000L;
+            return;
+        }
+    }
 }
 
-static void TestCollisions(void)
+ 
+static uint8_t CrossesPlayer(int32_t before, int32_t after)
+{
+    return before > -14L * 500L && after < 14L * 500L;
+}
+
+ 
+static void UpdateShield(uint32_t stepMm)
+{
+    int32_t before;
+    if (!pickup.active) return;
+    before = pickup.aheadMm;
+    pickup.aheadMm -= (int32_t)stepMm;
+    if (lane == pickup.lane && CrossesPlayer(before, pickup.aheadMm)) {
+        if (shields < 4U) ++shields;
+        pickup.active = 0;
+        ArcadeBeep(50);
+    } else if (pickup.aheadMm <= -(12 + 14L) * 500L) {
+        pickup.active = 0;
+    }
+}
+
+ 
+static void UpdateTraffic(uint32_t stepMm)
 {
     uint8_t index;
     uint8_t laneMask = (uint8_t)(1U << lane);
 
     for (index = 0; index < 8U; ++index) {
         Traffic *batch = &traffic[index];
-        int x;
-
-        if (batch->lanes == 0U) continue;
-        x = TrafficX(batch);
-        if (x <= -14) {
-            batch->lanes = 0;
-        } else if (!invulnerable && (batch->lanes & laneMask) &&
-                   x < 12 + 14 && x + 14 > 12) {
+        int32_t before;
+        if (!batch->lanes) continue;
+        before = batch->aheadMm;
+        batch->aheadMm -= (int32_t)stepMm;
+        if (!invulnerable && (batch->lanes & laneMask) &&
+            CrossesPlayer(before, batch->aheadMm)) {
             batch->lanes &= (uint8_t)~laneMask;
-            --lives;
-            speed /= 2U;
+            if (shields) {
+                --shields;
+                ArcadeBeep(60);
+            } else {
+                --lives;
+                ArcadeBeep(160);
+            }
             invulnerable = (1000U / 20U);
-            ArcadeBeep(160);
         }
+        if (batch->aheadMm <= -(12 + 14L) * 500L) batch->lanes = 0;
     }
 }
 
-void RacingUpdate(uint16_t adc, uint8_t brake)
+ 
+void RacingUpdate(uint16_t adc, uint8_t heldKey)
 {
-    uint16_t target;
+    uint32_t numerator;
+    uint32_t stepMm;
+    uint32_t meters;
+    (void)heldKey;
 
     if (screen != RUNNING) return;
-
     lane = adc <= 1365U ? 0U : adc <= 2730U ? 1U : 2U;
-    target = 135U;
-    if (boost) {
-        target = 180U;
-        --boost;
+    if (++speedTicks == (10000U / 20U)) {
+        speedTicks = 0;
+        speedCenti = (speedCenti * (100U + difficulties[difficulty].accelerationPercent) + 50U) / 100U;
+        if (speedCenti > 999900UL) speedCenti = 999900UL;
     }
-    if (brake) target = 0;
-    if (speed < target) {
-        speed += (uint16_t)((target - speed >= 2) ? 2U : 1U);
-    } else if (speed > target) {
-        uint16_t decel = brake ? 5U : 2U;
-        speed = speed - target > decel ? speed - decel : target;
-    }
-    if (speed > 180U) speed = 180U;
+     
+    numerator = speedCenti * 20U + travelRemainder;
+    stepMm = numerator / 360U;
+    travelRemainder = (uint16_t)(numerator % 360U);
+    meters = (meterRemainder + stepMm) / 1000U;
+    meterRemainder = (uint16_t)((meterRemainder + stepMm) % 1000U);
+    if (4294967295u - distanceMeters < meters) distanceMeters = 4294967295u;
+    else distanceMeters += meters;
+    roadPhase = (uint8_t)((roadPhase + meters * 2U) % 12U);
 
     if (invulnerable) --invulnerable;
-     
-    distanceMm += (uint32_t)speed * 20U * 5U / 18U;
-    if (distanceMm >= nextSpawnMm) SpawnTraffic();
-    TestCollisions();
-
-    if (lives == 0U) {
+    UpdateShield(stepMm);
+    UpdateTraffic(stepMm);
+    if (!lives) {
         screen = LOST;
-    } else if (distanceMm >= (uint32_t)difficulties[difficulty].goal * 1000U) {
-        distanceMm = (uint32_t)difficulties[difficulty].goal * 1000U;
-        screen = WON;
+        if (distanceMeters > bestScore) bestScore = distanceMeters;
+        ShowIndicators();
+        return;
     }
 
-    if ((screen == WON || screen == LOST) && Score() > bestScore) {
-        bestScore = (uint16_t)Score();
+    if (stepMm >= spawnRemainingMm) SpawnTraffic(stepMm);
+    else spawnRemainingMm -= stepMm;
+    if (++shieldTicks == (20000U / 20U)) {
+        shieldTicks = 0;
+        SpawnShield();
     }
-    ArcadeIndicators(lives, speed);
+    ShowIndicators();
 }
 
+ 
 static void DrawCar(int x, uint8_t y, uint8_t player)
 {
-    uint8_t col;
-    uint8_t row;
-
+    uint8_t col, row;
     for (col = 0; col < sizeof(car); ++col) {
         uint8_t pixels = car[col];
         if (player && col >= 2U && col <= 11U) pixels &= 0xE7U;
@@ -1845,11 +1936,10 @@ static void DrawCar(int x, uint8_t y, uint8_t player)
     }
 }
 
+ 
 static void DrawBarrier(int x, uint8_t y)
 {
-    uint8_t row;
-    uint8_t col;
-
+    uint8_t row, col;
     for (col = 0; col < 14U; ++col) {
         if (x + col < 0 || x + col >= 128) continue;
         for (row = 0; row < 8U; ++row) {
@@ -1861,65 +1951,68 @@ static void DrawBarrier(int x, uint8_t y)
     }
 }
 
-static void DrawRace(void)
+ 
+static void DrawShield(int x, uint8_t y)
 {
-    char distance[16];
-    uint8_t x;
-    uint8_t index;
-
-    ArcadeText(2, 2, "HP", 1);
-    ArcadeText(35, 2, "N2", 1);
-    for (index = 0; index < 3U; ++index) {
-        uint8_t col;
-        uint8_t row;
-        for (col = 0; col < 4U; ++col) {
-            for (row = 0; row < 4U; ++row) {
-                if (index < lives) ArcadePixel(16U + index * 5U + col, 3U + row, 1);
-                if (index < nitro || col == 0U || col == 3U || row == 0U || row == 3U) {
-                    ArcadePixel(49U + index * 5U + col, 3U + row, 1);
-                }
+    static const uint8_t rows[] = {0x7C,0x44,0x44,0x44,0x44,0x28,0x10};
+    uint8_t row, col;
+    for (row = 0; row < 7U; ++row) {
+        for (col = 0; col < 7U; ++col) {
+            if (x + col >= 0 && x + col < 128 && (rows[row] & (1U << col))) {
+                ArcadePixel((uint8_t)(x + col), y - 3U + row, 1);
             }
         }
     }
-    sprintf(distance, "%lu/%uM", (unsigned long)(distanceMm / 1000U),
-            (unsigned int)difficulties[difficulty].goal);
-    ArcadeText((uint8_t)(127U - strlen(distance) * 6U), 2, distance, 1);
+}
 
+ 
+static void DrawRace(void)
+{
+    char hud[22];
+    uint8_t x, index;
+
+    sprintf(hud, "H%u S%u %luM", (unsigned int)lives, (unsigned int)shields,
+            (unsigned long)distanceMeters);
+    ArcadeText(2, 2, hud, 1);
     for (x = 0; x < 128U; ++x) {
         ArcadePixel(x, 12, 1);
         ArcadePixel(x, 61, 1);
-        if ((x + distanceMm / 500U) % 12U < 6U) {
+        if ((x + roadPhase) % 12U < 6U) {
             ArcadePixel(x, 28, 1);
             ArcadePixel(x, 45, 1);
         }
     }
     for (index = 0; index < 8U; ++index) {
         uint8_t obstacleLane;
-        int position = TrafficX(&traffic[index]);
+        int position = 12 + (int)(traffic[index].aheadMm / 500L);
         for (obstacleLane = 0; obstacleLane < 3U; ++obstacleLane) {
             if (!(traffic[index].lanes & (1U << obstacleLane))) continue;
-            if (obstacleLane == traffic[index].barrierLane) {
-                DrawBarrier(position, laneY[obstacleLane]);
-            } else {
-                DrawCar(position, laneY[obstacleLane], 0);
-            }
+            if (obstacleLane == traffic[index].barrierLane) DrawBarrier(position, laneY[obstacleLane]);
+            else DrawCar(position, laneY[obstacleLane], 0);
         }
+    }
+    if (pickup.active) {
+        DrawShield(12 + (int)(pickup.aheadMm / 500L), laneY[pickup.lane]);
     }
     if ((invulnerable / 5U) % 2U == 0U) DrawCar(12, laneY[lane], 1);
 }
 
+ 
 void RacingRender(void)
 {
     ArcadeClear();
     switch (screen) {
-    case CHOOSE:
+    case CHOOSE: {
+        char difficultyLine[20];
+
         ArcadeText(46, 0, "RACING", 1);
-        ArcadeText(34, 10, "DIFFICULTY", 1);
-        ArcadeText(0, 20, "VR1 LANE  5 BRAKE", 1);
-        ArcadeText(0, 30, "AUTO SPEED 1 NITRO", 1);
-        ArcadeText(46, 43, difficulties[difficulty].name, 1);
-        ArcadeText(0, 56, "2/8 5/PB15 GO 9 BACK", 1);
+        sprintf(difficultyLine, "Difficult : %s", difficulties[difficulty].name);
+        ArcadeText(2, 24, difficultyLine, 1);
+        ArcadeText(2, 36, "VR1 CHANGE LANE", 1);
+        ArcadeText(2, 46, "2/8 DIFFICULTY", 1);
+        ArcadeText(2, 56, "5/PB15 START 9 BACK", 1);
         break;
+    }
     case RUNNING:
         DrawRace();
         break;
@@ -1929,15 +2022,13 @@ void RacingRender(void)
         ArcadeText(16, 39, "1 RESTART", 1);
         ArcadeText(16, 51, "9 MENU", 1);
         break;
-    case WON:
     case LOST: {
-        char line[20];
-
-        ArcadeText(40, 8, screen == WON ? "FINISHED" : "GAME OVER", 1);
-        sprintf(line, "SCORE %u", Score());
-        ArcadeText(16, 26, line, 1);
-        sprintf(line, "BEST  %u", (unsigned int)bestScore);
-        ArcadeText(16, 37, line, 1);
+        char line[22];
+        ArcadeText(37, 8, "GAME OVER", 1);
+        sprintf(line, "SCORE %lu", (unsigned long)distanceMeters);
+        ArcadeText(8, 26, line, 1);
+        sprintf(line, "BEST  %lu", (unsigned long)bestScore);
+        ArcadeText(8, 37, line, 1);
         ArcadeText(6, 54, "5/PB15 RETRY 9 MENU", 1);
         break;
     }
@@ -1945,8 +2036,10 @@ void RacingRender(void)
     ArcadePresent();
 }
 
+ 
 void RacingExit(void)
 {
     ArcadeBeep(0);
-    ArcadeIndicators(0, 0);
+    ArcadeLEDs(0);
+    ArcadeSevenSegment(0, 0);
 }

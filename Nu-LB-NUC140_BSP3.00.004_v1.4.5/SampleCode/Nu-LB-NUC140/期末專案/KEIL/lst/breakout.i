@@ -1586,41 +1586,72 @@ typedef unsigned     long long uintmax_t;
 
 
 
+ 
 void ArcadeClear(void);
+ 
 void ArcadePixel(uint8_t x, uint8_t y, uint8_t on);
+ 
 void ArcadeText(uint8_t x, uint8_t y, const char *text, uint8_t on);
+ 
 void ArcadePresent(void);
+ 
 void ArcadeIndicators(uint8_t lives, uint16_t value);
+ 
 void ArcadeSevenSegment(uint16_t value, uint8_t enabled);
+ 
 void ArcadeBeep(uint16_t durationMs);
 
+ 
 void RacingInit(uint32_t seed);
+ 
 uint8_t RacingKey(uint8_t key);
-void RacingUpdate(uint16_t adc, uint8_t brake);
+ 
+void RacingUpdate(uint16_t adc, uint8_t heldKey);
+ 
 void RacingRender(void);
+ 
 void RacingExit(void);
 
+ 
 void MazeInit(uint32_t seed);
+ 
 uint8_t MazeKey(uint8_t key);
+ 
 void MazeUpdate(uint16_t adc, uint8_t heldKey);
+ 
 void MazeRender(void);
+ 
 void MazeExit(void);
 
+ 
 uint32_t ArcadeMillis(void);
+ 
 uint32_t ArcadeKeyMillis(void);
+ 
 void ArcadeLEDs(uint8_t mask);
 
+ 
 void BreakoutInit(uint32_t seed);
+ 
 uint8_t BreakoutKey(uint8_t key);
+ 
 void BreakoutConfirmButton(void);
+ 
 void BreakoutUpdate(uint16_t adc, uint8_t heldKey);
+ 
 void BreakoutRender(void);
+ 
 void BreakoutExit(void);
 
+ 
 void RhythmInit(uint32_t seed);
+ 
 uint8_t RhythmKey(uint8_t key);
+ 
 void RhythmUpdate(uint16_t adc, uint8_t heldKey);
+ 
 void RhythmRender(void);
+ 
 void RhythmExit(void);
 
 #line 4 "..\\Breakout.c"
@@ -1647,7 +1678,7 @@ typedef struct {
 } Drop;
 
 static const Rules rules[] = {
-    {"EASY", 3, 32, 54}, {"NORMAL", 3, 26, 68}, {"HARD", 2, 22, 81}
+    {"easy", 3, 32, 54}, {"normal", 3, 26, 68}, {"hard", 2, 22, 81}
 };
  
 static const char layouts[3][4U][8U + 1U] = {
@@ -1667,12 +1698,14 @@ static uint8_t level, difficulty, lives, bricksLeft;
 static uint8_t paddleX, paddleWidth, rescueAvailable, rescueArmed;
 static Screen screen, previousScreen;
 
+ 
 static void ShowScore(void)
 {
     ArcadeIndicators(lives, score > 9999U ? 9999U : score);
     if (!lives) ArcadeSevenSegment(score > 9999U ? 9999U : score, 1U);
 }
 
+ 
 static void SetPaddle(void)
 {
     paddleWidth = rules[difficulty].width + (wideSteps ? 8U : 0U);
@@ -1680,6 +1713,7 @@ static void SetPaddle(void)
         (uint32_t)pot * (125 - 2 - 1U - paddleWidth) / 4095U);
 }
 
+ 
 static void SetDirection(Ball *ball, int band)
 {
     static const uint8_t horizontal[] = {0U, 38U, 67U, 81U};
@@ -1692,6 +1726,7 @@ static void SetDirection(Ball *ball, int band)
     ball->vy = (int16_t)(-step * vertical[index] / 100);
 }
 
+ 
 static void ResetServe(void)
 {
     memset(balls, 0, sizeof(balls));
@@ -1701,6 +1736,7 @@ static void ResetServe(void)
     screen = SERVE;
 }
 
+ 
 static void StartLevel(void)
 {
     uint8_t row;
@@ -1720,6 +1756,7 @@ static void StartLevel(void)
     ResetServe();
 }
 
+ 
 static void StartRun(void)
 {
     score = 0;
@@ -1730,6 +1767,7 @@ static void StartRun(void)
     ShowScore();
 }
 
+ 
 static void Launch(void)
 {
     Ball *ball = &balls[0];
@@ -1741,6 +1779,7 @@ static void Launch(void)
     screen = PLAY;
 }
 
+ 
 void BreakoutConfirmButton(void)
 {
     if (screen == SERVE) {
@@ -1750,6 +1789,7 @@ void BreakoutConfirmButton(void)
     }
 }
 
+ 
 void BreakoutInit(uint32_t seed)
 {
     (void)seed;
@@ -1758,6 +1798,7 @@ void BreakoutInit(uint32_t seed)
     screen = CHOOSE;
 }
 
+ 
 uint8_t BreakoutKey(uint8_t key)
 {
     switch (screen) {
@@ -1793,16 +1834,19 @@ uint8_t BreakoutKey(uint8_t key)
     return 1;
 }
 
+ 
 static int BrickX(uint8_t col)
 {
     return 5 + col * 15;
 }
 
+ 
 static int BrickY(uint8_t row)
 {
     return 13 + row * 7;
 }
 
+ 
 static int BrickAt(int32_t x, int32_t y)
 {
     uint8_t row;
@@ -1822,6 +1866,7 @@ static int BrickAt(int32_t x, int32_t y)
     return -1;
 }
 
+ 
 static void DropItem(uint8_t col, uint8_t row, char type)
 {
     uint8_t i;
@@ -1835,6 +1880,7 @@ static void DropItem(uint8_t col, uint8_t row, char type)
     }
 }
 
+ 
 static void HitBrick(Ball *ball, uint8_t index)
 {
     uint8_t row = index / 8U;
@@ -1856,6 +1902,7 @@ static void HitBrick(Ball *ball, uint8_t index)
     }
 }
 
+ 
 static void MoveBall(Ball *ball)
 {
     uint8_t sub;
@@ -1911,6 +1958,7 @@ static void MoveBall(Ball *ball)
     }
 }
 
+ 
 static void Collect(char type)
 {
     uint8_t i;
@@ -1934,6 +1982,7 @@ static void Collect(char type)
     }
 }
 
+ 
 static void MoveDrops(void)
 {
     uint8_t i;
@@ -1952,6 +2001,7 @@ static void MoveDrops(void)
     }
 }
 
+ 
 void BreakoutUpdate(uint16_t adc, uint8_t heldKey)
 {
     uint8_t i;
@@ -2000,6 +2050,7 @@ void BreakoutUpdate(uint16_t adc, uint8_t heldKey)
     ShowScore();
 }
 
+ 
 static void DrawBall(uint8_t x, uint8_t y)
 {
     int8_t dx;
@@ -2011,6 +2062,7 @@ static void DrawBall(uint8_t x, uint8_t y)
     }
 }
 
+ 
 static void DrawPlay(void)
 {
     uint8_t i;
@@ -2062,19 +2114,24 @@ static void DrawPlay(void)
     }
 }
 
+ 
 void BreakoutRender(void)
 {
     char line[20];
 
     ArcadeClear();
     switch (screen) {
-    case CHOOSE:
-        ArcadeText(25, 2, "BRICK BREAKER", 1);
-        ArcadeText(4, 14, "VR1 MOVE PADDLE", 1);
-        ArcadeText(4, 26, "PB15 SERVE  1 SAVE", 1);
-        ArcadeText(45, 41, rules[difficulty].name, 1);
-        ArcadeText(2, 56, "2/8 5/PB15 GO 9 BACK", 1);
+    case CHOOSE: {
+        char difficultyLine[20];
+
+        ArcadeText(25, 0, "BRICK BREAKER", 1);
+        sprintf(difficultyLine, "Difficult : %s", rules[difficulty].name);
+        ArcadeText(2, 24, difficultyLine, 1);
+        ArcadeText(2, 36, "VR1 MOVE PB15 SERVE", 1);
+        ArcadeText(2, 46, "2/8 DIFFICULTY", 1);
+        ArcadeText(2, 56, "5/PB15 START 9 BACK", 1);
         break;
+    }
     case SERVE:
     case PLAY:
         DrawPlay();
@@ -2100,6 +2157,7 @@ void BreakoutRender(void)
     ArcadePresent();
 }
 
+ 
 void BreakoutExit(void)
 {
     ArcadeIndicators(0, 0);

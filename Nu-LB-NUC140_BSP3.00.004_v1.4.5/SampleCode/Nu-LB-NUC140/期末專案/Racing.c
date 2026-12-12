@@ -8,7 +8,6 @@
 #define SPEED_INTERVAL (10000U / ARCADE_STEP_MS)
 #define SHIELD_INTERVAL (20000U / ARCADE_STEP_MS)
 #define RESPAWN_STEPS (1000U / ARCADE_STEP_MS)
-#define START_SPEED_CENTI 5000UL
 /* 車速以百分之一 km/h 保存，9999 km/h 為四位顯示與運算保護上限。 */
 #define SPEED_CENTI_LIMIT 999900UL
 #define SPAWN_AHEAD_MM 55000L
@@ -19,6 +18,8 @@ typedef enum { CHOOSE, RUNNING, PAUSED, LOST } RaceScreen;
 typedef struct {
     uint8_t minGap;
     uint8_t maxGap;
+    uint8_t initialSpeed;
+    uint8_t accelerationPercent;
     const char *name;
 } Difficulty;
 
@@ -35,7 +36,9 @@ typedef struct {
 } ShieldPickup;
 
 static const Difficulty difficulties[] = {
-    {65U, 90U, "EASY"}, {50U, 70U, "NORMAL"}, {40U, 60U, "HARD"}
+    {65U, 90U, 40U, 5U, "easy"},
+    {50U, 70U, 50U, 10U, "normal"},
+    {40U, 60U, 60U, 15U, "hard"}
 };
 static const uint8_t laneY[] = {20U, 37U, 54U};
 static const uint8_t car[] = {0x38, 0x7C, 0xFE, 0x7F, 0x63, 0x63, 0x63,
@@ -64,7 +67,7 @@ static void ShowIndicators(void)
     ArcadeSevenSegment((uint16_t)(speedCenti / 100U), 1);
 }
 
-/* 重設三點生命、零護盾與 50 km/h 起始速度，開始無盡賽車。 */
+/* 重設三點生命、零護盾與目前難度的起始速度，開始無盡賽車。 */
 static void StartRace(void)
 {
     memset(traffic, 0, sizeof(traffic));
@@ -74,7 +77,7 @@ static void StartRace(void)
     speedTicks = shieldTicks = 0;
     roadPhase = 0;
     spawnRemainingMm = 4000U;
-    speedCenti = START_SPEED_CENTI;
+    speedCenti = (uint32_t)difficulties[difficulty].initialSpeed * 100U;
     lives = 3;
     shields = 0;
     lane = 1;
@@ -226,7 +229,7 @@ static void UpdateTraffic(uint32_t stepMm)
     }
 }
 
-/* 每步更新車道、距離、護盾與碰撞，每十秒將車速乘以 1.05。 */
+/* 每步更新車道、距離、護盾與碰撞，每十秒依難度增加 5%、10% 或 15% 車速。 */
 void RacingUpdate(uint16_t adc, uint8_t heldKey)
 {
     uint32_t numerator;
@@ -238,7 +241,7 @@ void RacingUpdate(uint16_t adc, uint8_t heldKey)
     lane = adc <= 1365U ? 0U : adc <= 2730U ? 1U : 2U;
     if (++speedTicks == SPEED_INTERVAL) {
         speedTicks = 0;
-        speedCenti = (speedCenti * 105U + 50U) / 100U;
+        speedCenti = (speedCenti * (100U + difficulties[difficulty].accelerationPercent) + 50U) / 100U;
         if (speedCenti > SPEED_CENTI_LIMIT) speedCenti = SPEED_CENTI_LIMIT;
     }
     /* 百分之一 km/h 在一個 20 ms 步進內換算成毫米，保留除法餘數。 */
@@ -350,14 +353,17 @@ void RacingRender(void)
 {
     ArcadeClear();
     switch (screen) {
-    case CHOOSE:
+    case CHOOSE: {
+        char difficultyLine[20];
+
         ArcadeText(46, 0, "RACING", 1);
-        ArcadeText(34, 10, "DIFFICULTY", 1);
-        ArcadeText(0, 20, "VR1 LANE AUTO SPEED", 1);
-        ArcadeText(0, 30, "COLLECT SHIELDS", 1);
-        ArcadeText(46, 43, difficulties[difficulty].name, 1);
-        ArcadeText(0, 56, "2/8 5/PB15 GO 9 BACK", 1);
+        sprintf(difficultyLine, "Difficult : %s", difficulties[difficulty].name);
+        ArcadeText(2, 24, difficultyLine, 1);
+        ArcadeText(2, 36, "VR1 CHANGE LANE", 1);
+        ArcadeText(2, 46, "2/8 DIFFICULTY", 1);
+        ArcadeText(2, 56, "5/PB15 START 9 BACK", 1);
         break;
+    }
     case RUNNING:
         DrawRace();
         break;

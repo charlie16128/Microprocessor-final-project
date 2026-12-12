@@ -36,7 +36,7 @@ typedef struct {
 } Drop;
 
 static const Rules rules[] = {
-    {"EASY", 3, 32, 54}, {"NORMAL", 3, 26, 68}, {"HARD", 2, 22, 81}
+    {"easy", 3, 32, 54}, {"normal", 3, 26, 68}, {"hard", 2, 22, 81}
 };
 /* A W or M cell has one hit point and drops the named power-up. */
 static const char layouts[3][ROWS][COLS + 1U] = {
@@ -479,13 +479,17 @@ void BreakoutRender(void)
 
     ArcadeClear();
     switch (screen) {
-    case CHOOSE:
-        ArcadeText(25, 2, "BRICK BREAKER", 1);
-        ArcadeText(4, 14, "VR1 MOVE PADDLE", 1);
-        ArcadeText(4, 26, "PB15 SERVE  1 SAVE", 1);
-        ArcadeText(45, 41, rules[difficulty].name, 1);
-        ArcadeText(2, 56, "2/8 5/PB15 GO 9 BACK", 1);
+    case CHOOSE: {
+        char difficultyLine[20];
+
+        ArcadeText(25, 0, "BRICK BREAKER", 1);
+        sprintf(difficultyLine, "Difficult : %s", rules[difficulty].name);
+        ArcadeText(2, 24, difficultyLine, 1);
+        ArcadeText(2, 36, "VR1 MOVE PB15 SERVE", 1);
+        ArcadeText(2, 46, "2/8 DIFFICULTY", 1);
+        ArcadeText(2, 56, "5/PB15 START 9 BACK", 1);
         break;
+    }
     case SERVE:
     case PLAY:
         DrawPlay();

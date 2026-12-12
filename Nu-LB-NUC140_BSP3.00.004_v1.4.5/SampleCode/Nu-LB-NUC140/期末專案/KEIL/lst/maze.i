@@ -1586,41 +1586,72 @@ typedef unsigned     long long uintmax_t;
 
 
 
+ 
 void ArcadeClear(void);
+ 
 void ArcadePixel(uint8_t x, uint8_t y, uint8_t on);
+ 
 void ArcadeText(uint8_t x, uint8_t y, const char *text, uint8_t on);
+ 
 void ArcadePresent(void);
+ 
 void ArcadeIndicators(uint8_t lives, uint16_t value);
+ 
 void ArcadeSevenSegment(uint16_t value, uint8_t enabled);
+ 
 void ArcadeBeep(uint16_t durationMs);
 
+ 
 void RacingInit(uint32_t seed);
+ 
 uint8_t RacingKey(uint8_t key);
-void RacingUpdate(uint16_t adc, uint8_t brake);
+ 
+void RacingUpdate(uint16_t adc, uint8_t heldKey);
+ 
 void RacingRender(void);
+ 
 void RacingExit(void);
 
+ 
 void MazeInit(uint32_t seed);
+ 
 uint8_t MazeKey(uint8_t key);
+ 
 void MazeUpdate(uint16_t adc, uint8_t heldKey);
+ 
 void MazeRender(void);
+ 
 void MazeExit(void);
 
+ 
 uint32_t ArcadeMillis(void);
+ 
 uint32_t ArcadeKeyMillis(void);
+ 
 void ArcadeLEDs(uint8_t mask);
 
+ 
 void BreakoutInit(uint32_t seed);
+ 
 uint8_t BreakoutKey(uint8_t key);
+ 
 void BreakoutConfirmButton(void);
+ 
 void BreakoutUpdate(uint16_t adc, uint8_t heldKey);
+ 
 void BreakoutRender(void);
+ 
 void BreakoutExit(void);
 
+ 
 void RhythmInit(uint32_t seed);
+ 
 uint8_t RhythmKey(uint8_t key);
+ 
 void RhythmUpdate(uint16_t adc, uint8_t heldKey);
+ 
 void RhythmRender(void);
+ 
 void RhythmExit(void);
 
 #line 4 "..\\Maze.c"
@@ -1635,7 +1666,7 @@ typedef struct {
 } MazeRules;
 
 static const MazeRules rules[] = {
-    {"EASY", 300}, {"NORMAL", 180}, {"HARD", 120}
+    {"easy", 300}, {"normal", 180}, {"hard", 120}
 };
 static const int8_t offsets[] = {-(int)19U, -1, 1, 19U};
 static const uint8_t directionKeys[] = {2, 4, 6, 8};
@@ -1651,6 +1682,7 @@ static uint8_t power, hasKey, viewRadius;
 static uint8_t repeatTimer;
 static MazeScreen screen;
 
+ 
 static uint32_t Random(void)
 {
     rng ^= rng << 13;
@@ -1659,6 +1691,7 @@ static uint32_t Random(void)
     return rng;
 }
 
+ 
 static void Flood(uint8_t start, uint8_t *result)
 {
     uint8_t head = 0;
@@ -1683,6 +1716,7 @@ static void Flood(uint8_t start, uint8_t *result)
     }
 }
 
+ 
 static void Carve(void)
 {
     uint8_t rooms[45];
@@ -1721,6 +1755,7 @@ static void Carve(void)
     }
 }
 
+ 
 static uint8_t PickBatteryCell(void)
 {
     uint8_t cell;
@@ -1734,6 +1769,7 @@ static uint8_t PickBatteryCell(void)
     return chosen;
 }
 
+ 
 static void Generate(void)
 {
     uint8_t cell;
@@ -1758,16 +1794,19 @@ static void Generate(void)
     batteryCell = PickBatteryCell();
 }
 
+ 
 static uint8_t ViewRadius(void)
 {
     return power ? viewRadius : 1U;
 }
 
+ 
 static uint16_t Seconds(void)
 {
     return (uint16_t)((stepsLeft + (1000U / 20U) - 1U) / (1000U / 20U));
 }
 
+ 
 static void StartLevel(void)
 {
     Generate();
@@ -1780,6 +1819,7 @@ static void StartLevel(void)
     screen = PLAY;
 }
 
+ 
 static void StartRun(void)
 {
     level = 1;
@@ -1788,6 +1828,7 @@ static void StartRun(void)
     StartLevel();
 }
 
+ 
 static void ClearLevel(void)
 {
     score += 100U + (stepsLeft / (1000U / 20U)) * 10U;
@@ -1797,6 +1838,7 @@ static void ClearLevel(void)
     ArcadeBeep(100);
 }
 
+ 
 static void Move(uint8_t dir)
 {
     uint8_t next = (uint8_t)(player + offsets[dir]);
@@ -1813,6 +1855,7 @@ static void Move(uint8_t dir)
     }
 }
 
+ 
 static uint8_t Direction(uint8_t key)
 {
     uint8_t dir;
@@ -1823,6 +1866,7 @@ static uint8_t Direction(uint8_t key)
     return 255U;
 }
 
+ 
 void MazeInit(uint32_t seed)
 {
     rng = seed ? seed : 1U;
@@ -1830,6 +1874,7 @@ void MazeInit(uint32_t seed)
     screen = CHOOSE;
 }
 
+ 
 uint8_t MazeKey(uint8_t key)
 {
     switch (screen) {
@@ -1864,6 +1909,7 @@ uint8_t MazeKey(uint8_t key)
     return 1;
 }
 
+ 
 void MazeUpdate(uint16_t adc, uint8_t heldKey)
 {
     uint8_t dir;
@@ -1893,11 +1939,13 @@ void MazeUpdate(uint16_t adc, uint8_t heldKey)
     ArcadeSevenSegment(Seconds(), 1U);
 }
 
+ 
 static void Pixel(uint8_t x, uint8_t y)
 {
     ArcadePixel(x, y, 1);
 }
 
+ 
 static void Symbol(uint8_t x, uint8_t y, uint8_t kind)
 {
     static const uint8_t rows[][5] = {
@@ -1918,6 +1966,7 @@ static void Symbol(uint8_t x, uint8_t y, uint8_t kind)
     }
 }
 
+ 
 static void DrawMaze(void)
 {
     int radius = ViewRadius();
@@ -1959,6 +2008,7 @@ static void DrawMaze(void)
     ArcadeText(99, 29, hasKey ? "KEY+" : "KEY-", 1);
 }
 
+ 
 static void DrawProgress(uint8_t levelY, uint8_t scoreY)
 {
     char line[17];
@@ -1969,18 +2019,22 @@ static void DrawProgress(uint8_t levelY, uint8_t scoreY)
     ArcadeText(2, scoreY, line, 1);
 }
 
+ 
 void MazeRender(void)
 {
     ArcadeClear();
     switch (screen) {
-    case CHOOSE:
+    case CHOOSE: {
+        char difficultyLine[20];
+
         ArcadeText(31, 0, "MAZE ESCAPE", 1);
-        ArcadeText(34, 10, "DIFFICULTY", 1);
-        ArcadeText(2, 22, "2/4/6/8 MOVE", 1);
-        ArcadeText(2, 32, "VR1 VIEW  AUTO KEY", 1);
-        ArcadeText(46, 43, rules[difficulty].name, 1);
-        ArcadeText(2, 56, "2/8 5/PB15 GO 9 BACK", 1);
+        sprintf(difficultyLine, "Difficult : %s", rules[difficulty].name);
+        ArcadeText(2, 24, difficultyLine, 1);
+        ArcadeText(2, 36, "2468 MOVE VR1 VIEW", 1);
+        ArcadeText(2, 46, "2/8 DIFFICULTY", 1);
+        ArcadeText(2, 56, "5/PB15 START 9 BACK", 1);
         break;
+    }
     case PLAY:
         DrawMaze();
         DrawProgress(49, 57);
@@ -2005,6 +2059,7 @@ void MazeRender(void)
     ArcadePresent();
 }
 
+ 
 void MazeExit(void)
 {
     ArcadeBeep(0);
