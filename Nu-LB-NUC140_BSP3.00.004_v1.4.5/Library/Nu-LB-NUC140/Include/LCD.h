@@ -5,6 +5,8 @@
 #define BG_COLOR 0x0000
 
 extern void init_LCD(void);
+extern void init_LCD_off(void);
+extern void LCD_SetDisplay(uint8_t enabled);
 
 extern void clear_LCD(void);
 

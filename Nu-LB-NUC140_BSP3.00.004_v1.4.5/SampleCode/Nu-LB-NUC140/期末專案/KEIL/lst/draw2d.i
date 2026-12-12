@@ -20756,6 +20756,8 @@ void ACMP_Close(ACMP_T *, uint32_t u32ChNum);
 
 
 extern void init_LCD(void);
+extern void init_LCD_off(void);
+extern void LCD_SetDisplay(uint8_t enabled);
 
 extern void clear_LCD(void);
 
@@ -20789,6 +20791,7 @@ extern void draw_Bmp64x64(int16_t x, int16_t y, uint16_t fgColor, uint16_t bgCol
 extern void draw_Pixel(int16_t x, int16_t y, uint16_t fgColor, uint16_t bgColor);
 
 extern void draw_LCD(unsigned char *buffer);
+extern void draw_LCD_columns(const unsigned char *buffer, uint8_t first, uint8_t end);
 
 
 #line 8 "..\\..\\..\\..\\Library\\Nu-LB-NUC140\\Source\\Draw2D.c"

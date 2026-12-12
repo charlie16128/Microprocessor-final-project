@@ -49,11 +49,13 @@ static uint32_t songStart, pausedAt, feedbackAt;
 static uint16_t score, nextBeat;
 static uint8_t difficulty, speed, noteCount, resolved, combo, maxCombo, waitRelease;
 
+/* 取得譜面經過的毫秒數，暫停時以暫停瞬間為準。 */
 static uint32_t SongTime(uint32_t now)
 {
     return (screen == PAUSE ? pausedAt : now) - songStart;
 }
 
+/* 依難度建立譜面，重設分數、Combo 與判定狀態後開始。 */
 static void Start(void)
 {
     const Rules *rule = &rules[difficulty];
@@ -81,6 +83,7 @@ static void Start(void)
     ArcadeSevenSegment(0, 1);
 }
 
+/* 設定預設難度與下落速度，進入節奏遊戲準備畫面。 */
 void RhythmInit(uint32_t seed)
 {
     (void)seed;
@@ -89,6 +92,7 @@ void RhythmInit(uint32_t seed)
     screen = CHOOSE;
 }
 
+/* 保存最近一次判定，並更新 LED 與提示音。 */
 static void ShowJudgment(Judgment result, uint32_t now)
 {
     feedback = result;
@@ -97,6 +101,7 @@ static void ShowJudgment(Judgment result, uint32_t now)
     ArcadeBeep(result == MISS ? 55U : result == PERFECT ? 40U : 23U);
 }
 
+/* 依按鍵時間尋找該軌最近音符，計算判定、分數與 Combo。 */
 static void Strike(uint8_t lane)
 {
     const Rules *rule = &rules[difficulty];
@@ -134,6 +139,7 @@ static void Strike(uint8_t lane)
     ShowJudgment(result, now);
 }
 
+/* 處理敲擊、難度、開始及暫停操作，回傳 0 表示返回主選單。 */
 uint8_t RhythmKey(uint8_t key)
 {
     switch (screen) {
@@ -172,6 +178,7 @@ uint8_t RhythmKey(uint8_t key)
     return 1;
 }
 
+/* 更新準備速度、音符逾期判定、節拍、回饋及譜面結算。 */
 void RhythmUpdate(uint16_t adc, uint8_t heldKey)
 {
     uint32_t now = ArcadeMillis();
@@ -208,6 +215,7 @@ void RhythmUpdate(uint16_t adc, uint8_t heldKey)
     }
 }
 
+/* 依譜面時間繪製三軌音符、判定線、Combo 與進度。 */
 static void DrawPlay(void)
 {
     uint8_t i;
@@ -248,6 +256,7 @@ static void DrawPlay(void)
     ArcadeText(83, 48, line, 1);
 }
 
+/* 依目前狀態繪製準備、遊玩、暫停或成績畫面。 */
 void RhythmRender(void)
 {
     char line[20];
@@ -286,6 +295,7 @@ void RhythmRender(void)
     ArcadePresent();
 }
 
+/* 離開節奏遊戲時關閉 LED、蜂鳴器及七段顯示。 */
 void RhythmExit(void)
 {
     ArcadeLEDs(0);

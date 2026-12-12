@@ -56,12 +56,14 @@ static uint8_t level, difficulty, lives, bricksLeft;
 static uint8_t paddleX, paddleWidth, rescueAvailable, rescueArmed;
 static Screen screen, previousScreen;
 
+/* 更新生命 LED 與七段分數，七段最高顯示 9999。 */
 static void ShowScore(void)
 {
     ArcadeIndicators(lives, score > 9999U ? 9999U : score);
     if (!lives) ArcadeSevenSegment(score > 9999U ? 9999U : score, 1U);
 }
 
+/* 依 VR1 讀值和加寬道具狀態設定擋板位置與寬度。 */
 static void SetPaddle(void)
 {
     paddleWidth = rules[difficulty].width + (wideSteps ? 8U : 0U);
@@ -69,6 +71,7 @@ static void SetPaddle(void)
         (uint32_t)pot * (WALL_RIGHT - WALL_LEFT - 1U - paddleWidth) / 4095U);
 }
 
+/* 依反彈角度區段和球速設定水平、垂直速度。 */
 static void SetDirection(Ball *ball, int band)
 {
     static const uint8_t horizontal[] = {0U, 38U, 67U, 81U};
@@ -81,6 +84,7 @@ static void SetDirection(Ball *ball, int band)
     ball->vy = (int16_t)(-step * vertical[index] / 100);
 }
 
+/* 清除球和掉落道具，重設加寬效果並回到待發球狀態。 */
 static void ResetServe(void)
 {
     memset(balls, 0, sizeof(balls));
@@ -90,6 +94,7 @@ static void ResetServe(void)
     screen = SERVE;
 }
 
+/* 載入目前關卡的磚塊耐久，補回救球機會並準備發球。 */
 static void StartLevel(void)
 {
     uint8_t row;
@@ -109,6 +114,7 @@ static void StartLevel(void)
     ResetServe();
 }
 
+/* 重設分數、生命與關卡，開始一局新的打磚塊。 */
 static void StartRun(void)
 {
     score = 0;
@@ -119,6 +125,7 @@ static void StartRun(void)
     ShowScore();
 }
 
+/* 在擋板中央建立球並設定初始速度，開始球的移動。 */
 static void Launch(void)
 {
     Ball *ball = &balls[0];
@@ -130,6 +137,7 @@ static void Launch(void)
     screen = PLAY;
 }
 
+/* 處理 PB15 確認，待發球時發球，其餘畫面執行確認操作。 */
 void BreakoutConfirmButton(void)
 {
     if (screen == SERVE) {
@@ -139,6 +147,7 @@ void BreakoutConfirmButton(void)
     }
 }
 
+/* 設定預設難度和擋板輸入值，進入打磚塊準備畫面。 */
 void BreakoutInit(uint32_t seed)
 {
     (void)seed;
@@ -147,6 +156,7 @@ void BreakoutInit(uint32_t seed)
     screen = CHOOSE;
 }
 
+/* 處理難度、救球、暫停及重玩，回傳 0 表示返回主選單。 */
 uint8_t BreakoutKey(uint8_t key)
 {
     switch (screen) {
@@ -182,16 +192,19 @@ uint8_t BreakoutKey(uint8_t key)
     return 1;
 }
 
+/* 依磚塊欄號換算其左側像素座標。 */
 static int BrickX(uint8_t col)
 {
     return 5 + col * 15;
 }
 
+/* 依磚塊列號換算其上側像素座標。 */
 static int BrickY(uint8_t row)
 {
     return 13 + row * 7;
 }
 
+/* 檢查球中心位置是否接觸有效磚塊，回傳磚塊索引或 -1。 */
 static int BrickAt(int32_t x, int32_t y)
 {
     uint8_t row;
@@ -211,6 +224,7 @@ static int BrickAt(int32_t x, int32_t y)
     return -1;
 }
 
+/* 在指定磚塊下方建立一個加寬或多球道具。 */
 static void DropItem(uint8_t col, uint8_t row, char type)
 {
     uint8_t i;
@@ -224,6 +238,7 @@ static void DropItem(uint8_t col, uint8_t row, char type)
     }
 }
 
+/* 扣除磚塊耐久，打碎時加分、掉落道具並提高球速。 */
 static void HitBrick(Ball *ball, uint8_t index)
 {
     uint8_t row = index / COLS;
@@ -245,6 +260,7 @@ static void HitBrick(Ball *ball, uint8_t index)
     }
 }
 
+/* 以小步進移動單顆球，處理牆壁、磚塊、擋板和落底碰撞。 */
 static void MoveBall(Ball *ball)
 {
     uint8_t sub;
@@ -300,6 +316,7 @@ static void MoveBall(Ball *ball)
     }
 }
 
+/* 套用撿到的道具，加寬擋板或複製一顆球。 */
 static void Collect(char type)
 {
     uint8_t i;
@@ -323,6 +340,7 @@ static void Collect(char type)
     }
 }
 
+/* 更新道具下落位置，處理擋板接取與落底回收。 */
 static void MoveDrops(void)
 {
     uint8_t i;
@@ -341,6 +359,7 @@ static void MoveDrops(void)
     }
 }
 
+/* 更新擋板、球、道具及救球，判斷扣命、升關與結算。 */
 void BreakoutUpdate(uint16_t adc, uint8_t heldKey)
 {
     uint8_t i;
@@ -389,6 +408,7 @@ void BreakoutUpdate(uint16_t adc, uint8_t heldKey)
     ShowScore();
 }
 
+/* 以球中心為基準繪製 3×3 像素球，裁切上下邊界。 */
 static void DrawBall(uint8_t x, uint8_t y)
 {
     int8_t dx;
@@ -400,6 +420,7 @@ static void DrawBall(uint8_t x, uint8_t y)
     }
 }
 
+/* 繪製關卡資訊、磚塊、擋板、球及掉落道具。 */
 static void DrawPlay(void)
 {
     uint8_t i;
@@ -451,6 +472,7 @@ static void DrawPlay(void)
     }
 }
 
+/* 依目前狀態繪製準備、遊玩、暫停或結算畫面。 */
 void BreakoutRender(void)
 {
     char line[20];
@@ -489,6 +511,7 @@ void BreakoutRender(void)
     ArcadePresent();
 }
 
+/* 離開打磚塊時關閉生命 LED、七段顯示與蜂鳴器。 */
 void BreakoutExit(void)
 {
     ArcadeIndicators(0, 0);

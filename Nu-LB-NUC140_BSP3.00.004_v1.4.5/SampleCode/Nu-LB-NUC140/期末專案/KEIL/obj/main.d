@@ -30,3 +30,6 @@
 .\obj\main.o: ..\..\..\..\Library\Nu-LB-NUC140\Include\LCD.h
 .\obj\main.o: ..\..\..\..\Library\Nu-LB-NUC140\Include\Scankey.h
 .\obj\main.o: ..\..\..\..\Library\Nu-LB-NUC140\Include\Font5x7.h
+.\obj\main.o: ..\MCU_init.h
+.\obj\main.o: ..\..\..\..\Library\Nu-LB-NUC140\Include\Seven_Segment.h
+.\obj\main.o: ..\Arcade.h

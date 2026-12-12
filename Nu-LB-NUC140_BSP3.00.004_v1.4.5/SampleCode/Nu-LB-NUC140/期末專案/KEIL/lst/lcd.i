@@ -20756,6 +20756,8 @@ void ACMP_Close(ACMP_T *, uint32_t u32ChNum);
 
 
 extern void init_LCD(void);
+extern void init_LCD_off(void);
+extern void LCD_SetDisplay(uint8_t enabled);
 
 extern void clear_LCD(void);
 
@@ -20789,6 +20791,7 @@ extern void draw_Bmp64x64(int16_t x, int16_t y, uint16_t fgColor, uint16_t bgCol
 extern void draw_Pixel(int16_t x, int16_t y, uint16_t fgColor, uint16_t bgColor);
 
 extern void draw_LCD(unsigned char *buffer);
+extern void draw_LCD_columns(const unsigned char *buffer, uint8_t first, uint8_t end);
 
 
 #line 8 "..\\..\\..\\..\\Library\\Nu-LB-NUC140\\Source\\LCD.c"
@@ -21189,14 +21192,26 @@ void lcdSetAddr(uint8_t PageAddr, uint8_t ColumnAddr)
   ((((SPI_T *) ((( uint32_t)0x40100000) + 0x34000)))->SSR = ((((SPI_T *) ((( uint32_t)0x40100000) + 0x34000)))->SSR & ~((1ul << 3)|(1ul << 2)|(1<<0))));
 }
 
+void LCD_SetDisplay(uint8_t enabled)
+{
+    lcdWriteCommand(enabled ? 0xAF : 0xAE);
+}
+
+void init_LCD_off(void)
+{
+    init_SPI3();
+    LCD_SetDisplay(0);
+    lcdWriteCommand(0xEB);
+    lcdWriteCommand(0x81);
+    lcdWriteCommand(0xA0);
+    lcdWriteCommand(0xC0);
+    clear_LCD();
+}
+
 void init_LCD(void)
 {
-	init_SPI3();
-	lcdWriteCommand(0xEB); 
-	lcdWriteCommand(0x81); 
-	lcdWriteCommand(0xA0);  
-	lcdWriteCommand(0xC0);  
-	lcdWriteCommand(0xAF); 
+    init_LCD_off();
+    LCD_SetDisplay(1);
 }
 
 void clear_LCD(void)
@@ -21586,13 +21601,20 @@ void draw_Pixel(int16_t x, int16_t y, uint16_t fgColor, uint16_t bgColor)
 	lcdWriteData(DisplayBuffer[x+y/8*128]);
 }
 
+void draw_LCD_columns(const unsigned char *buffer, uint8_t first, uint8_t end)
+{
+    uint8_t x;
+    uint8_t page;
+
+    for (x = first; x < end; ++x) {
+        for (page = 0; page < 64 / 8; ++page) {
+            lcdSetAddr(page, 128 + 1 - x);
+            lcdWriteData(buffer[x + page * 128]);
+        }
+    }
+}
+
 void draw_LCD(unsigned char *buffer)
 {
-  uint8_t x,y;
-	for (x=0; x<128; x++) {
-    	for (y=0; y<(64/8); y++) {
-			   lcdSetAddr(y,(128+1-x));				
-			   lcdWriteData(buffer[x+y*128]);
-			}
-		}			
+    draw_LCD_columns(buffer, 0, 128);
 }

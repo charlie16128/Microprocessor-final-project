@@ -20335,6 +20335,9 @@ void ACMP_Close(ACMP_T *, uint32_t u32ChNum);
 #line 14 "..\\MCU_init.h"
 
 
+#line 22 "..\\MCU_init.h"
+
+
 #line 7 "..\\..\\..\\..\\Library\\Nu-LB-NUC140\\Source\\SYS_init.c"
 #line 1 "..\\..\\..\\..\\Library\\Nu-LB-NUC140\\Include\\SYS_init.h"
 
@@ -20837,7 +20840,12 @@ void SYS_Init(void)
 		((((GPIO_T *) (((( uint32_t)0x50000000) + 0x4000) )))->OFFD |= ((0x00000080)<<16));
 
 
-#line 416 "..\\..\\..\\..\\Library\\Nu-LB-NUC140\\Source\\SYS_init.c"
+
+
+
+
+    ((GCR_T *) ((( uint32_t)0x50000000) + 0x00000))->GPB_MFP = (((GCR_T *) ((( uint32_t)0x50000000) + 0x00000))->GPB_MFP & ~(1UL<<15)) | (1UL<<15);
+
 
 #line 425 "..\\..\\..\\..\\Library\\Nu-LB-NUC140\\Source\\SYS_init.c"
 

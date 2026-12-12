@@ -60,14 +60,26 @@ void lcdSetAddr(uint8_t PageAddr, uint8_t ColumnAddr)
   SPI_SET_SS0_HIGH(SPI3);
 }
 
+void LCD_SetDisplay(uint8_t enabled)
+{
+    lcdWriteCommand(enabled ? 0xAF : 0xAE);
+}
+
+void init_LCD_off(void)
+{
+    init_SPI3();
+    LCD_SetDisplay(0);
+    lcdWriteCommand(0xEB);
+    lcdWriteCommand(0x81);
+    lcdWriteCommand(0xA0);
+    lcdWriteCommand(0xC0);
+    clear_LCD();
+}
+
 void init_LCD(void)
 {
-	init_SPI3();
-	lcdWriteCommand(0xEB); 
-	lcdWriteCommand(0x81); 
-	lcdWriteCommand(0xA0);  
-	lcdWriteCommand(0xC0);  
-	lcdWriteCommand(0xAF); // Set Display Enable 
+    init_LCD_off();
+    LCD_SetDisplay(1);
 }
 
 void clear_LCD(void)

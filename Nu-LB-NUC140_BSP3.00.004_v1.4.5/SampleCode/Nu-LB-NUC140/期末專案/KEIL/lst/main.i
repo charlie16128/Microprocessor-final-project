@@ -20223,6 +20223,8 @@ extern void SYS_Init(void);
 
 
 extern void init_LCD(void);
+extern void init_LCD_off(void);
+extern void LCD_SetDisplay(uint8_t enabled);
 
 extern void clear_LCD(void);
 
@@ -20256,6 +20258,7 @@ extern void draw_Bmp64x64(int16_t x, int16_t y, uint16_t fgColor, uint16_t bgCol
 extern void draw_Pixel(int16_t x, int16_t y, uint16_t fgColor, uint16_t bgColor);
 
 extern void draw_LCD(unsigned char *buffer);
+extern void draw_LCD_columns(const unsigned char *buffer, uint8_t first, uint8_t end);
 
 
 #line 5 "..\\main.c"
@@ -20372,6 +20375,74 @@ static unsigned char Font5x7[96*5] = {
 	0x08, 0x1C, 0x2A, 0x08, 0x08 
 };
 #line 7 "..\\main.c"
+#line 1 "..\\MCU_init.h"
+
+
+
+
+
+
+#line 14 "..\\MCU_init.h"
+
+
+#line 22 "..\\MCU_init.h"
+
+
+#line 8 "..\\main.c"
+#line 1 "..\\..\\..\\..\\Library\\Nu-LB-NUC140\\Include\\Seven_Segment.h"
+
+
+
+extern void OpenSevenSegment(void);
+extern void ShowSevenSegment(uint8_t no, uint8_t number);
+extern void CloseSevenSegment(void);
+#line 9 "..\\main.c"
+#line 1 "..\\Arcade.h"
+
+
+
+#line 5 "..\\Arcade.h"
+
+
+
+void ArcadeClear(void);
+void ArcadePixel(uint8_t x, uint8_t y, uint8_t on);
+void ArcadeText(uint8_t x, uint8_t y, const char *text, uint8_t on);
+void ArcadePresent(void);
+void ArcadeIndicators(uint8_t lives, uint16_t value);
+void ArcadeSevenSegment(uint16_t value, uint8_t enabled);
+void ArcadeBeep(uint16_t durationMs);
+
+void RacingInit(uint32_t seed);
+uint8_t RacingKey(uint8_t key);
+void RacingUpdate(uint16_t adc, uint8_t brake);
+void RacingRender(void);
+void RacingExit(void);
+
+void MazeInit(uint32_t seed);
+uint8_t MazeKey(uint8_t key);
+void MazeUpdate(uint16_t adc, uint8_t heldKey);
+void MazeRender(void);
+void MazeExit(void);
+
+uint32_t ArcadeMillis(void);
+uint32_t ArcadeKeyMillis(void);
+void ArcadeLEDs(uint8_t mask);
+
+void BreakoutInit(uint32_t seed);
+uint8_t BreakoutKey(uint8_t key);
+void BreakoutConfirmButton(void);
+void BreakoutUpdate(uint16_t adc, uint8_t heldKey);
+void BreakoutRender(void);
+void BreakoutExit(void);
+
+void RhythmInit(uint32_t seed);
+uint8_t RhythmKey(uint8_t key);
+void RhythmUpdate(uint16_t adc, uint8_t heldKey);
+void RhythmRender(void);
+void RhythmExit(void);
+
+#line 10 "..\\main.c"
 
 
 
@@ -20379,7 +20450,7 @@ static unsigned char Font5x7[96*5] = {
 
 enum {
     KEY_UP = 2, KEY_LEFT = 4, KEY_SELECT = 5,
-    KEY_RIGHT = 6, KEY_DOWN = 8, KEY_PAGE = 9
+    KEY_RIGHT = 6, KEY_DOWN = 8
 };
 
 typedef struct {
@@ -20389,27 +20460,134 @@ typedef struct {
 } GameCard;
 
 static const GameCard games[] = {
-    {"SPACE", "SHOOTER", {0x20,0x38,0x1C,0x0F,0x0F,0x1C,0x38,0x20}},
     {"RACING", "", {0x55,0x1C,0x1C,0x55,0x70,0x70,0x55,0x00}},
     {"BRICK", "BREAKER", {0x03,0x03,0x0B,0x0B,0x81,0x81,0x83,0x03}},
     {"MAZE", "", {0x7F,0x01,0x7D,0x45,0x5D,0x11,0x7F,0x00}},
     {"RHYTHM", "", {0x60,0x60,0x3F,0x03,0x03,0x63,0x63,0x3F}},
-    {"PINBALL", "", {0x7E,0x81,0x91,0xA9,0x91,0x81,0x7E,0x00}}
 };
-
 
 
 
 static uint8_t frame[128 * (64 / 8)];
 static volatile uint32_t systemMs;
+static volatile uint32_t confirmButtonEvents;
+static uint32_t keyCandidateSince;
+static uint8_t chunkedDisplay;
+static uint8_t nextDisplayColumn = 128;
+
+static volatile uint16_t adcRaw;
+static volatile uint16_t buzzerMs;
+static volatile uint16_t segmentDigits;
+static volatile uint8_t segmentEnabled;
+
+uint32_t ArcadeMillis(void)
+{
+    return systemMs;
+}
+
+uint32_t ArcadeKeyMillis(void)
+{
+    return keyCandidateSince;
+}
+
+void ArcadeLEDs(uint8_t mask)
+{
+    (*((volatile uint32_t *)(((((( uint32_t)0x50000000) + 0x4000) + 0x0200)+(0x40*(0))) + ((12)<<2)))) = (mask & 1U) == 0U;
+    (*((volatile uint32_t *)(((((( uint32_t)0x50000000) + 0x4000) + 0x0200)+(0x40*(0))) + ((13)<<2)))) = (mask & 2U) == 0U;
+    (*((volatile uint32_t *)(((((( uint32_t)0x50000000) + 0x4000) + 0x0200)+(0x40*(0))) + ((14)<<2)))) = (mask & 4U) == 0U;
+}
+
+void ArcadeBeep(uint16_t durationMs)
+{
+    buzzerMs = durationMs;
+}
+
+void ArcadeIndicators(uint8_t lives, uint16_t value)
+{
+    (*((volatile uint32_t *)(((((( uint32_t)0x50000000) + 0x4000) + 0x0200)+(0x40*(0))) + ((12)<<2)))) = lives < 1U;
+    (*((volatile uint32_t *)(((((( uint32_t)0x50000000) + 0x4000) + 0x0200)+(0x40*(0))) + ((13)<<2)))) = lives < 2U;
+    (*((volatile uint32_t *)(((((( uint32_t)0x50000000) + 0x4000) + 0x0200)+(0x40*(0))) + ((14)<<2)))) = lives < 3U;
+    ArcadeSevenSegment(value, lives != 0U);
+}
+
+void ArcadeSevenSegment(uint16_t value, uint8_t enabled)
+{
+    uint8_t digit;
+    uint16_t packed = 0;
+
+    for (digit = 0; digit < 4U; ++digit) {
+        packed |= (uint16_t)((value % 10U) << (digit * 4U));
+        value /= 10U;
+    }
+    segmentDigits = packed;
+    segmentEnabled = enabled;
+}
+
+void EINT1_IRQHandler(void)
+{
+    static uint32_t lastPressMs = 0U - 40U;
+    uint32_t now = systemMs;
+
+    if (((((GPIO_T *) (((( uint32_t)0x50000000) + 0x4000) + 0x0040)))->ISRC & (0x00008000))) {
+        ((((GPIO_T *) (((( uint32_t)0x50000000) + 0x4000) + 0x0040)))->ISRC = (0x00008000));
+        if (now - lastPressMs >= 40U) {
+            lastPressMs = now;
+            ++confirmButtonEvents;
+        }
+    }
+}
+
+void ADC_IRQHandler(void)
+{
+    if (((((ADC_T *) ((( uint32_t)0x40000000) + 0xE0000)))->ADSR & (((1ul << 0))))) {
+        adcRaw = (uint16_t)((((ADC_T *) ((( uint32_t)0x40000000) + 0xE0000)))->ADDR[(7)] & (0xFFFFul << 0));
+        ((((ADC_T *) ((( uint32_t)0x40000000) + 0xE0000)))->ADSR = (((1ul << 0))));
+    }
+}
 
 void SysTick_Handler(void)
 {
+    static uint8_t digit;
+
     ++systemMs;
+    (*((volatile uint32_t *)(((((( uint32_t)0x50000000) + 0x4000) + 0x0200)+(0x40*(1))) + ((11)<<2)))) = buzzerMs == 0U;
+    if (buzzerMs) --buzzerMs;
+
+    if ((systemMs & 1U) == 0U) {
+        CloseSevenSegment();
+        if (segmentEnabled) {
+            ShowSevenSegment(digit, (segmentDigits >> (digit * 4U)) & 0xFU);
+            digit = (digit + 1U) % 4U;
+        }
+    }
+}
+
+void ArcadeClear(void)
+{
+    memset(frame, 0, sizeof(frame));
+}
+
+void ArcadePresent(void)
+{
+    if (chunkedDisplay) {
+        nextDisplayColumn = 0;
+    } else {
+        draw_LCD(frame);
+    }
+}
+
+static void ServiceDisplay(void)
+{
+    if (chunkedDisplay && nextDisplayColumn < 128) {
+        uint8_t end = nextDisplayColumn + 2U;
+
+        draw_LCD_columns(frame, nextDisplayColumn, end);
+        nextDisplayColumn = end;
+    }
 }
 
  
-static void Plot(uint8_t x, uint8_t y, uint8_t on)
+void ArcadePixel(uint8_t x, uint8_t y, uint8_t on)
 {
     uint8_t *column = &frame[x + (y / 8U) * 128];
     uint8_t mask = (uint8_t)(1U << (y % 8U));
@@ -20421,7 +20599,7 @@ static void Plot(uint8_t x, uint8_t y, uint8_t on)
     }
 }
 
-static void DrawText(uint8_t x, uint8_t y, const char *text, uint8_t on)
+void ArcadeText(uint8_t x, uint8_t y, const char *text, uint8_t on)
 {
     for (; *text != '\0'; ++text, x += 6U) {
         uint8_t col;
@@ -20431,7 +20609,7 @@ static void DrawText(uint8_t x, uint8_t y, const char *text, uint8_t on)
             uint8_t row;
             for (row = 0; row < 7U; ++row) {
                 if (glyph[col] & (1U << row)) {
-                    Plot(x + col, y + row, on);
+                    ArcadePixel(x + col, y + row, on);
                 }
             }
         }
@@ -20449,7 +20627,7 @@ static void DrawCard(uint8_t slot, const GameCard *game, uint8_t selected)
         for (col = 0; col < 59U; ++col) {
             if (selected || row == 0U || row == 18U ||
                 col == 0U || col == 58U) {
-                Plot(x + col, y + row, 1U);
+                ArcadePixel(x + col, y + row, 1U);
             }
         }
     }
@@ -20457,45 +20635,125 @@ static void DrawCard(uint8_t slot, const GameCard *game, uint8_t selected)
     for (col = 0; col < 8U; ++col) {
         for (row = 0; row < 8U; ++row) {
             if (game->icon[col] & (1U << row)) {
-                Plot(x + 4U + col, y + 5U + row, !selected);
+                ArcadePixel(x + 4U + col, y + 5U + row, !selected);
             }
         }
     }
 
-    DrawText(x + 15U, y + (game->line2[0] ? 2U : 6U), game->line1, !selected);
-    DrawText(x + 15U, y + 10U, game->line2, !selected);
+    ArcadeText(x + 15U, y + (game->line2[0] ? 2U : 6U), game->line1, !selected);
+    ArcadeText(x + 15U, y + 10U, game->line2, !selected);
 }
 
-static void DrawMenu(uint8_t page, uint8_t selected, uint8_t showStatus)
+static void DrawMenu(uint8_t selected)
 {
     uint8_t slot;
     uint8_t x;
-    char pageLabel[] = "1/2";
 
-    memset(frame, 0, sizeof(frame));
-    DrawText(31U, 4U, "MINI ARCADE", 1U);
-    pageLabel[0] += page;
-    DrawText(106U, 4U, pageLabel, 1U);
+    ArcadeClear();
+    ArcadeText(31U, 4U, "MINI ARCADE", 1U);
     for (x = 3U; x < 125U; ++x) {
-        Plot(x, 12U, 1U);
+        ArcadePixel(x, 12U, 1U);
     }
 
-    for (slot = 0; slot < 4U; ++slot) {
-        uint8_t game = page * 4U + slot;
-        if (game < (sizeof(games) / sizeof(games[0]))) {
-            DrawCard(slot, &games[game], slot == selected);
-        }
+    for (slot = 0; slot < (sizeof(games) / sizeof(games[0])); ++slot) {
+        DrawCard(slot, &games[slot], slot == selected);
     }
 
-    if (showStatus) {
-        DrawText(31U, 57U, "COMING SOON", 1U);
-    } else {
-        DrawText(4U, 57U, "2468 MOVE 5 OK 9 PG", 1U);
-    }
-    draw_LCD(frame);
+    ArcadeText(13U, 57U, "2/4/6/8 5/PB15 OK", 1U);
+    ArcadePresent();
 }
 
-static void HandleMenuKey(uint8_t key, uint8_t *page, uint8_t *selected)
+typedef enum { WAIT_POWER, BOOT_ANIMATION, WAIT_RELEASE, READY } StartupState;
+static StartupState startupState;
+static uint32_t bootStarted, bootFrameAt, releaseStarted;
+static uint8_t releaseTiming, powerArmed;
+
+static uint8_t StartupReleased(uint32_t now, uint8_t rawKey, uint8_t stableKey)
+{
+    if ((*((volatile uint32_t *)(((((( uint32_t)0x50000000) + 0x4000) + 0x0200)+(0x40*(1))) + ((15)<<2)))) == 0 || rawKey != 0U || stableKey != 0U) {
+        releaseTiming = 0;
+        return 0;
+    }
+    if (!releaseTiming) {
+        releaseTiming = 1;
+        releaseStarted = now;
+    }
+    return now - releaseStarted >= 40U;
+}
+
+static void DrawBoot(uint32_t elapsed)
+{
+    static const uint8_t controller[12] = {
+        0x3C,0x42,0x81,0x99,0xBD,0x99,0x81,0xA5,0x81,0x99,0x42,0x3C
+    };
+    uint8_t col, row, dx, dy;
+    uint8_t columns = elapsed < 600U ? (uint8_t)(elapsed * 6U / 600U + 1U) : 6U;
+    uint8_t progress = elapsed <= 600U ? 0U :
+        elapsed >= 1400U ? 98U : (uint8_t)((elapsed - 600U) * 98U / 800U);
+
+    ArcadeClear();
+    for (col = 0; col < 12U; ++col) {
+        if (col >= columns && col < 12U - columns) continue;
+        for (row = 0; row < 8U; ++row) {
+            if (!(controller[col] & (1U << row))) continue;
+            for (dy = 0; dy < 2U; ++dy) {
+                for (dx = 0; dx < 2U; ++dx) {
+                    ArcadePixel(52U + col * 2U + dx, 8U + row * 2U + dy, 1);
+                }
+            }
+        }
+    }
+    if (elapsed >= 600U) ArcadeText(31, 32, "MINI ARCADE", 1);
+    for (col = 14; col <= 113U; ++col) {
+        for (row = 49; row <= 55U; ++row) {
+            if (col == 14U || col == 113U || row == 49U || row == 55U ||
+                col <= 14U + progress) ArcadePixel(col, row, 1);
+        }
+    }
+    ArcadeLEDs((uint8_t)(1U << ((elapsed / 200U) % 3U)));
+    ArcadePresent();
+}
+
+ 
+static uint8_t UpdateStartup(uint32_t now, uint8_t pressed,
+                             uint8_t rawKey, uint8_t stableKey)
+{
+    switch (startupState) {
+    case WAIT_POWER:
+        if (pressed && powerArmed) {
+            startupState = BOOT_ANIMATION;
+            bootStarted = now;
+            bootFrameAt = now;
+            DrawBoot(0);
+            LCD_SetDisplay(1);
+            releaseTiming = 0;
+        } else if (!powerArmed && StartupReleased(now, rawKey, stableKey)) {
+            powerArmed = 1;
+        }
+        return 0;
+    case BOOT_ANIMATION:
+        if (now - bootStarted >= 2000U) {
+            startupState = WAIT_RELEASE;
+            releaseTiming = 0;
+            ArcadeLEDs(0);
+            ArcadeSevenSegment(0, 0);
+            ArcadeBeep(70);
+            DrawMenu(0);
+        } else if (now - bootFrameAt >= 50U) {
+            bootFrameAt = now;
+            DrawBoot(now - bootStarted);
+        }
+        return 0;
+    case WAIT_RELEASE:
+        if (StartupReleased(now, rawKey, stableKey)) startupState = READY;
+        return 0;
+    case READY:
+        return 1;
+    }
+    return 0;
+}
+
+static void HandleMenuKey(uint8_t key, uint8_t *selected)
 {
     uint8_t next = *selected;
 
@@ -20512,59 +20770,162 @@ static void HandleMenuKey(uint8_t key, uint8_t *page, uint8_t *selected)
     case KEY_DOWN:
         if (next < 2U) next += 2U;
         break;
-    case KEY_SELECT:
-        DrawMenu(*page, *selected, 1U);
-        return;
-    case KEY_PAGE:
-        *page = (*page + 1U) % (((sizeof(games) / sizeof(games[0])) + 4U - 1U) / 4U);
-        next = 0U;
-        break;
     default:
         return;
     }
 
-    if (*page * 4U + next < (sizeof(games) / sizeof(games[0]))) {
-        *selected = next;
-    }
-    DrawMenu(*page, *selected, 0U);
+    *selected = next;
+    DrawMenu(*selected);
 }
+
+static void InitGameHardware(void)
+{
+    GPIO_SetMode(((GPIO_T *) (((( uint32_t)0x50000000) + 0x4000) )), 0x00001000 | 0x00002000 | 0x00004000, 0x1UL);
+    GPIO_SetMode(((GPIO_T *) (((( uint32_t)0x50000000) + 0x4000) + 0x0040)), 0x00000800, 0x1UL);
+    (*((volatile uint32_t *)(((((( uint32_t)0x50000000) + 0x4000) + 0x0200)+(0x40*(1))) + ((11)<<2)))) = 1;
+    OpenSevenSegment();
+    ArcadeIndicators(0, 0);
+
+    (*((volatile uint32_t *)(((((( uint32_t)0x50000000) + 0x4000) + 0x0200)+(0x40*(1))) + ((15)<<2)))) = 1;
+    GPIO_SetMode(((GPIO_T *) (((( uint32_t)0x50000000) + 0x4000) + 0x0040)), 0x00008000, 0x3UL);
+    ((((GPIO_T *) (((( uint32_t)0x50000000) + 0x4000) + 0x0040)))->ISRC = (0x00008000));
+    NVIC_ClearPendingIRQ(EINT1_IRQn);
+    GPIO_EnableInt(((GPIO_T *) (((( uint32_t)0x50000000) + 0x4000) + 0x0040)), 15, 0x00000001UL);
+    NVIC_EnableIRQ(EINT1_IRQn);
+
+    ADC_Open(((ADC_T *) ((( uint32_t)0x40000000) + 0xE0000)), (0UL<<10), (2UL<<2), (1UL << 7));
+    ((((ADC_T *) ((( uint32_t)0x40000000) + 0xE0000)))->ADCR |= (1ul << 0));
+    ((((ADC_T *) ((( uint32_t)0x40000000) + 0xE0000)))->ADSR = (((1ul << 0))));
+    ADC_EnableInt(((ADC_T *) ((( uint32_t)0x40000000) + 0xE0000)), ((1ul << 0)));
+    NVIC_EnableIRQ(ADC_IRQn);
+    ((((ADC_T *) ((( uint32_t)0x40000000) + 0xE0000)))->ADCR |= (1ul << 11));
+}
+
+typedef struct {
+    void (*init)(uint32_t seed);
+    uint8_t (*key)(uint8_t key);
+    void (*update)(uint16_t adc, uint8_t heldKey);
+    void (*render)(void);
+    void (*exit)(void);
+} Game;
+
+static void UpdateRacing(uint16_t adc, uint8_t heldKey)
+{
+    RacingUpdate(adc, heldKey == KEY_SELECT);
+}
+
+ 
+static const Game playableGames[] = {
+    {RacingInit, RacingKey, UpdateRacing, RacingRender, RacingExit},
+    {BreakoutInit, BreakoutKey, BreakoutUpdate, BreakoutRender, BreakoutExit},
+    {MazeInit, MazeKey, MazeUpdate, MazeRender, MazeExit},
+    {RhythmInit, RhythmKey, RhythmUpdate, RhythmRender, RhythmExit}
+};
 
 int32_t main(void)
 {
+    uint32_t seenConfirmButtonEvents = 0;
     uint32_t lastSample = 0;
-    uint8_t page = 0;
+    uint32_t lastFrame = 0;
+    uint32_t lastStep = 0;
+    uint16_t adc = 0;
     uint8_t selected = 0;
     uint8_t candidate = 0;
     uint8_t stableKey = 0;
     uint8_t sameReads = 0;
+    uint8_t rawKey = 0;
+    const Game *active = 0;
 
     SYS_Init();
-    init_LCD();
+    init_LCD_off();
     OpenKeyPad();
-    DrawMenu(page, selected, 0U);
+    InitGameHardware();
+    startupState = WAIT_POWER;
+    releaseTiming = 0;
 
     SystemCoreClockUpdate();
     SysTick_Config(SystemCoreClock / 1000U);
 
     for (;;) {
         uint32_t now = systemMs;
-        uint8_t key;
+        uint32_t buttonEvents = confirmButtonEvents;
 
-        if (now - lastSample < 10U) {
+        uint8_t pb15Pressed = buttonEvents != seenConfirmButtonEvents;
+        uint8_t keyEvent = 0;
+
+        seenConfirmButtonEvents = buttonEvents;
+        if (now - lastSample >= 10U) {
+            uint8_t key = ScanKey();
+
+            rawKey = key;
+
+            lastSample = now;
+            if (key != candidate) {
+                candidate = key;
+                keyCandidateSince = now;
+                sameReads = 0;
+            }
+            if (sameReads < 3U) {
+                ++sameReads;
+            }
+            if (sameReads == 3U && candidate != stableKey) {
+                stableKey = candidate;
+                keyEvent = stableKey;
+            }
+        }
+
+        if (!UpdateStartup(now, pb15Pressed || (keyEvent >= 1U && keyEvent <= 9U), rawKey, stableKey)) {
+            lastStep = now;
+            lastFrame = now;
             continue;
         }
-        lastSample = now;
-        key = ScanKey();
-        if (key != candidate) {
-            candidate = key;
-            sameReads = 0;
+
+        if (pb15Pressed && (keyEvent == 0U || keyEvent == KEY_SELECT)) {
+            keyEvent = KEY_SELECT;
+        } else {
+            pb15Pressed = 0;
         }
-        if (sameReads < 3U) {
-            ++sameReads;
+
+        if (keyEvent != 0U) {
+            if (active) {
+                if (pb15Pressed && active->init == BreakoutInit) {
+                    BreakoutConfirmButton();
+                } else if (!active->key(keyEvent)) {
+                    active->exit();
+                    active = 0;
+                    chunkedDisplay = 0;
+                    DrawMenu(selected);
+                }
+            } else if (keyEvent == KEY_SELECT) {
+                active = &playableGames[selected];
+                chunkedDisplay = active->init == RhythmInit;
+                active->init(now);
+                active->render();
+                lastFrame = now;
+            } else {
+                HandleMenuKey(keyEvent, &selected);
+            }
         }
-        if (sameReads == 3U && candidate != stableKey) {
-            stableKey = candidate;
-            HandleMenuKey(stableKey, &page, &selected);
+
+        if (now - lastStep >= 20U) {
+            uint32_t steps = (now - lastStep) / 20U;
+
+            lastStep += steps * 20U;
+            adc = (uint16_t)((3U * adc + adcRaw + 2U) / 4U);
+            if (!((((ADC_T *) ((( uint32_t)0x40000000) + 0xE0000)))->ADSR & (1ul << 3) ? 1 : 0)) ((((ADC_T *) ((( uint32_t)0x40000000) + 0xE0000)))->ADCR |= (1ul << 11));
+            if (active) {
+                 
+                if (steps > 4U) steps = 4U;
+                while (steps-- != 0U) {
+                    active->update(adc, stableKey);
+                }
+            }
         }
+        if (active && now - lastFrame >= 50U &&
+            (!chunkedDisplay || nextDisplayColumn == 128)) {
+            lastFrame = now;
+            active->render();
+        }
+        ServiceDisplay();
     }
 }

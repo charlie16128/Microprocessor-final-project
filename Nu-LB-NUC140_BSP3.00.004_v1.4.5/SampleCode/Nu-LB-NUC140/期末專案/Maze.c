@@ -34,6 +34,7 @@ static uint8_t power, hasKey, viewRadius;
 static uint8_t repeatTimer;
 static MazeScreen screen;
 
+/* 產生下一個偽隨機數，供迷宮與物品位置選擇使用。 */
 static uint32_t Random(void)
 {
     rng ^= rng << 13;
@@ -42,6 +43,7 @@ static uint32_t Random(void)
     return rng;
 }
 
+/* 從指定通道格執行 BFS，將各格最短距離寫入 result。 */
 static void Flood(uint8_t start, uint8_t *result)
 {
     uint8_t head = 0;
@@ -66,6 +68,7 @@ static void Flood(uint8_t start, uint8_t *result)
     }
 }
 
+/* 使用迭代式 DFS 挖出連通迷宮，保留外圈牆壁。 */
 static void Carve(void)
 {
     uint8_t rooms[45];
@@ -104,6 +107,7 @@ static void Carve(void)
     }
 }
 
+/* 從可通行且未放置起點、鑰匙或出口的格子選出電池位置。 */
 static uint8_t PickBatteryCell(void)
 {
     uint8_t cell;
@@ -117,6 +121,7 @@ static uint8_t PickBatteryCell(void)
     return chosen;
 }
 
+/* 產生新迷宮並選定出口、鑰匙與電池位置。 */
 static void Generate(void)
 {
     uint8_t cell;
@@ -141,16 +146,19 @@ static void Generate(void)
     batteryCell = PickBatteryCell();
 }
 
+/* 取得目前視窗半徑，電量歸零時縮至一格半徑。 */
 static uint8_t ViewRadius(void)
 {
     return power ? viewRadius : 1U;
 }
 
+/* 將剩餘遊戲步數換算成向上取整的倒數秒數。 */
 static uint16_t Seconds(void)
 {
     return (uint16_t)((stepsLeft + STEPS_PER_SECOND - 1U) / STEPS_PER_SECOND);
 }
 
+/* 產生本關迷宮，重設玩家、倒數、電量與鑰匙狀態。 */
 static void StartLevel(void)
 {
     Generate();
@@ -163,6 +171,7 @@ static void StartLevel(void)
     screen = PLAY;
 }
 
+/* 從第 1 關開始新局，清除累積分數。 */
 static void StartRun(void)
 {
     level = 1;
@@ -171,6 +180,7 @@ static void StartRun(void)
     StartLevel();
 }
 
+/* 累加通關與剩餘時間獎勵，再建立下一關。 */
 static void ClearLevel(void)
 {
     score += 100U + (stepsLeft / STEPS_PER_SECOND) * 10U;
@@ -180,6 +190,7 @@ static void ClearLevel(void)
     ArcadeBeep(100);
 }
 
+/* 嘗試沿指定方向移動一格，走到鑰匙或電池時自動拾取。 */
 static void Move(uint8_t dir)
 {
     uint8_t next = (uint8_t)(player + offsets[dir]);
@@ -196,6 +207,7 @@ static void Move(uint8_t dir)
     }
 }
 
+/* 將方向鍵 2、4、6、8 轉成方向索引，其餘按鍵回傳 NONE。 */
 static uint8_t Direction(uint8_t key)
 {
     uint8_t dir;
@@ -206,6 +218,7 @@ static uint8_t Direction(uint8_t key)
     return NONE;
 }
 
+/* 設定隨機種子與預設難度，進入迷宮準備畫面。 */
 void MazeInit(uint32_t seed)
 {
     rng = seed ? seed : 1U;
@@ -213,6 +226,7 @@ void MazeInit(uint32_t seed)
     screen = CHOOSE;
 }
 
+/* 處理移動、難度、暫停及重玩，回傳 0 表示返回主選單。 */
 uint8_t MazeKey(uint8_t key)
 {
     switch (screen) {
@@ -247,6 +261,7 @@ uint8_t MazeKey(uint8_t key)
     return 1;
 }
 
+/* 每個遊戲步進更新視窗、倒數、連續移動及通關判斷。 */
 void MazeUpdate(uint16_t adc, uint8_t heldKey)
 {
     uint8_t dir;
@@ -276,11 +291,13 @@ void MazeUpdate(uint16_t adc, uint8_t heldKey)
     ArcadeSevenSegment(Seconds(), 1U);
 }
 
+/* 在指定座標畫一個亮像素，供迷宮圖形繪製使用。 */
 static void Pixel(uint8_t x, uint8_t y)
 {
     ArcadePixel(x, y, 1);
 }
 
+/* 依圖樣種類繪製一個 5×5 像素的牆、玩家或物品。 */
 static void Symbol(uint8_t x, uint8_t y, uint8_t kind)
 {
     static const uint8_t rows[][5] = {
@@ -301,6 +318,7 @@ static void Symbol(uint8_t x, uint8_t y, uint8_t kind)
     }
 }
 
+/* 只繪製玩家附近的局部迷宮，以及電量和鑰匙資訊。 */
 static void DrawMaze(void)
 {
     int radius = ViewRadius();
@@ -342,6 +360,7 @@ static void DrawMaze(void)
     ArcadeText(99, 29, hasKey ? "KEY+" : "KEY-", 1);
 }
 
+/* 在指定兩行顯示目前關卡與累積分數。 */
 static void DrawProgress(uint8_t levelY, uint8_t scoreY)
 {
     char line[17];
@@ -352,6 +371,7 @@ static void DrawProgress(uint8_t levelY, uint8_t scoreY)
     ArcadeText(2, scoreY, line, 1);
 }
 
+/* 依目前狀態繪製準備、迷宮、暫停或結算畫面。 */
 void MazeRender(void)
 {
     ArcadeClear();
@@ -388,6 +408,7 @@ void MazeRender(void)
     ArcadePresent();
 }
 
+/* 離開迷宮時停止蜂鳴器並關閉七段倒數顯示。 */
 void MazeExit(void)
 {
     ArcadeBeep(0);
